@@ -1,8 +1,11 @@
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { Tabs, Tab, Spinner } from "react-bootstrap"
+import { Tabs, Tab, Spinner, Button } from "react-bootstrap"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faInfoCircle } from "@fortawesome/free-solid-svg-icons"
+import {
+  faInfoCircle,
+  faExclamationTriangle,
+} from "@fortawesome/free-solid-svg-icons"
 import { useCollectionStore } from "@tropo/core"
 import processString from "react-process-string"
 
@@ -50,7 +53,7 @@ const getTracks = (tracklist, prefix = "track") => {
   return elements.length > 0 ? elements : null
 }
 
-export const ExtraTabs = ({ instanceId }) => {
+export const ExtraTabs = ({ instanceId, detailsState }) => {
   const { t } = useTranslation()
   const release = useCollectionStore((s) => s.items[instanceId])
   if (!release) return null
@@ -110,12 +113,19 @@ export const ExtraTabs = ({ instanceId }) => {
 
   const renderedTracks = getTracks(release.tracklist)
   const renderedNotes = renderNotes()
-  const loadingDetails = !release.hasDetails && release.tracklist === undefined
+  const detailsStatus = detailsState?.status || "idle"
+  const loadingDetails = detailsStatus === "loading" && !renderedTracks
+  const detailsOffline = detailsStatus === "offline" && !renderedTracks
+  const detailsError = detailsStatus === "error" && !renderedTracks
 
   return (
     <Tabs
       defaultActiveKey={
-        renderedTracks || loadingDetails || !renderedNotes
+        renderedTracks ||
+        loadingDetails ||
+        detailsOffline ||
+        detailsError ||
+        !renderedNotes
           ? "work-tracks"
           : "work-infos"
       }
@@ -126,18 +136,58 @@ export const ExtraTabs = ({ instanceId }) => {
         </Tab>
       )}
       <Tab eventKey="work-tracks" title={t("Tracks")} className="work-tracks">
-        {loadingDetails && !renderedTracks && (
+        {loadingDetails && (
           <div className="description-loading">
             <Spinner animation="border" size="sm" />
             <span>{t("Loading details...")}</span>
           </div>
         )}
-        {!loadingDetails && !renderedTracks && (
-          <div className="description-empty">
-            <FontAwesomeIcon icon={faInfoCircle} />
-            <span>{t("No tracks available.")}</span>
+        {detailsOffline && (
+          <div className="description-notice">
+            <FontAwesomeIcon icon={faInfoCircle} className="notice-icon" />
+            <span className="flex-grow-1">
+              {t("Details are unavailable offline.")}
+            </span>
+            {detailsState?.retry && (
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="details-retry-btn"
+                onClick={detailsState.retry}
+              >
+                {t("Retry")}
+              </Button>
+            )}
           </div>
         )}
+        {detailsError && (
+          <div className="description-error">
+            <FontAwesomeIcon
+              icon={faExclamationTriangle}
+              className="error-icon"
+            />
+            <span className="flex-grow-1">{t("Could not load details.")}</span>
+            {detailsState?.retry && (
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="details-retry-btn"
+                onClick={detailsState.retry}
+              >
+                {t("Retry")}
+              </Button>
+            )}
+          </div>
+        )}
+        {!loadingDetails &&
+          !detailsOffline &&
+          !detailsError &&
+          !renderedTracks && (
+            <div className="description-empty">
+              <FontAwesomeIcon icon={faInfoCircle} />
+              <span>{t("No tracks available.")}</span>
+            </div>
+          )}
         {renderedTracks && <ul>{renderedTracks}</ul>}
       </Tab>
     </Tabs>

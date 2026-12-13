@@ -223,6 +223,59 @@ describe("DiscogsPlugin - getItemDetails", () => {
     expect(details.country).toBe("US")
     expect(details.notes).toBe("Release note")
   })
+
+  it("should still enrich release details when master fetch fails", async () => {
+    const plugin = new DiscogsPlugin({ user: "testuser" })
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = String(url)
+      if (urlStr.includes("masters/999")) {
+        return Promise.resolve({
+          ok: false,
+          status: 404,
+          statusText: "Not Found",
+          headers: new Headers(),
+        })
+      }
+      if (urlStr.includes("releases/500")) {
+        return Promise.resolve({
+          ok: true,
+          headers: new Headers(),
+          text: () =>
+            Promise.resolve(
+              JSON.stringify({
+                id: 500,
+                year: 1982,
+                country: "US",
+                notes: "Release note",
+                tracklist: [{ title: "Thriller" }],
+              }),
+            ),
+        })
+      }
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers(),
+        text: () => Promise.resolve(JSON.stringify({})),
+      })
+    })
+
+    const details = await plugin.getItemDetails({
+      id: 1,
+      masterid: 999,
+      releaseid: 500,
+      title: "Thriller",
+    })
+
+    expect(details.hasDetails).toBe(true)
+    expect(details.country).toBe("US")
+    expect(details.notes).toBe("Release note")
+    expect(details.globalNotes).toBeNull()
+    expect(details.tracklist).toEqual([{ title: "Thriller" }])
+    expect(warnSpy).toHaveBeenCalled()
+    warnSpy.mockRestore()
+  })
 })
 
 describe("DiscogsPlugin - custom fields and price sanitization", () => {

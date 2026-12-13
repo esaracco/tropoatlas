@@ -119,7 +119,9 @@ const App = () => {
         setLeds={Settings.setLeds}
         ledsClient={ledsClient}
         shelfConfig={Settings.ledsShelfConfig}
-        renderExtraTabs={(instanceId) => <ExtraTabs instanceId={instanceId} />}
+        renderExtraTabs={(instanceId, _release, detailsState) => (
+          <ExtraTabs instanceId={instanceId} detailsState={detailsState} />
+        )}
         renderHeaderDetails={(item) => <HeaderDetails item={item} />}
       />
       <InfoBar plugin={plugin} />

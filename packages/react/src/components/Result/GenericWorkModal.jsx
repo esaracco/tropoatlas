@@ -63,38 +63,59 @@ export const GenericWorkModal = ({
     price: release?.price ?? "",
   })
 
+  const isDetailed = plugin?.isItemDetailed
+    ? plugin.isItemDetailed(release)
+    : Boolean(release?.hasDetails)
+
+  const [detailsStatus, setDetailsStatus] = useState(() => {
+    if (!release || isDetailed) return "idle"
+    return typeof navigator !== "undefined" && navigator.onLine === false
+      ? "offline"
+      : "loading"
+  })
+  const [detailsRetryCount, setDetailsRetryCount] = useState(0)
+
   // Enrich item details in background when modal opens
   useEffect(() => {
-    const isDetailed = plugin?.isItemDetailed
-      ? plugin.isItemDetailed(release)
-      : Boolean(release?.hasDetails)
-
     if (!release || isDetailed) {
+      setDetailsStatus("idle")
+      return
+    }
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setDetailsStatus("offline")
       return
     }
 
     let isMounted = true
+    setDetailsStatus("loading")
 
     plugin
       .getItemDetails(release)
       .then((updatedRelease) => {
-        if (!isMounted || !updatedRelease) return
-        const currentItems = useCollectionStore.getState().items
-        const newItems = {
-          ...currentItems,
-          [instanceId]: { ...currentItems[instanceId], ...updatedRelease },
+        if (!isMounted) return
+        if (updatedRelease) {
+          const currentItems = useCollectionStore.getState().items
+          const newItems = {
+            ...currentItems,
+            [instanceId]: { ...currentItems[instanceId], ...updatedRelease },
+          }
+          setItems(newItems)
+          setLargeItem("items", newItems)
         }
-        setItems(newItems)
-        setLargeItem("items", newItems)
+        setDetailsStatus("idle")
       })
       .catch((err) => {
         console.warn("Could not enrich release details:", err)
+        if (isMounted) {
+          setDetailsStatus("error")
+        }
       })
 
     return () => {
       isMounted = false
     }
-  }, [instanceId, release?.hasDetails])
+  }, [instanceId, isDetailed, detailsRetryCount])
 
   const { t } = useTranslation()
   const refIG = useRef(null)
@@ -463,7 +484,12 @@ export const GenericWorkModal = ({
             </tbody>
           </Table>
           {haveCustomFields && <hr />}
-          {renderExtraTabs ? renderExtraTabs(instanceId, release) : null}
+          {renderExtraTabs
+            ? renderExtraTabs(instanceId, release, {
+                status: detailsStatus,
+                retry: () => setDetailsRetryCount((c) => c + 1),
+              })
+            : null}
         </Modal.Body>
         <Modal.Footer className="d-flex justify-content-between align-items-center">
           {providerUrl && (

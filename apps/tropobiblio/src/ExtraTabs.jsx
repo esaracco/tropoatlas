@@ -1,17 +1,22 @@
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { Tabs, Tab, Spinner } from "react-bootstrap"
+import { Tabs, Tab, Spinner, Button } from "react-bootstrap"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faInfoCircle } from "@fortawesome/free-solid-svg-icons"
+import {
+  faInfoCircle,
+  faExclamationTriangle,
+} from "@fortawesome/free-solid-svg-icons"
 import { useCollectionStore } from "@tropo/core"
 
-export const ExtraTabs = ({ instanceId }) => {
+export const ExtraTabs = ({ instanceId, detailsState }) => {
   const { t } = useTranslation()
   const work = useCollectionStore((s) => s.items[instanceId])
   if (!work) return null
 
-  // Show loader while initial item description is being fetched
-  const loadingDetails = !work.hasDetails
+  const detailsStatus = detailsState?.status || "idle"
+  const loadingDetails = detailsStatus === "loading"
+  const detailsOffline = detailsStatus === "offline"
+  const detailsError = detailsStatus === "error"
 
   // Determine external enrichment source if available
   const sourceInfo = (() => {
@@ -38,6 +43,43 @@ export const ExtraTabs = ({ instanceId }) => {
           <div className="description-loading">
             <Spinner animation="border" size="sm" />
             <span>{t("Loading details...")}</span>
+          </div>
+        )}
+        {detailsOffline && !work.description && (
+          <div className="description-notice">
+            <FontAwesomeIcon icon={faInfoCircle} className="notice-icon" />
+            <span className="flex-grow-1">
+              {t("Details are unavailable offline.")}
+            </span>
+            {detailsState?.retry && (
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="details-retry-btn"
+                onClick={detailsState.retry}
+              >
+                {t("Retry")}
+              </Button>
+            )}
+          </div>
+        )}
+        {detailsError && !work.description && (
+          <div className="description-error">
+            <FontAwesomeIcon
+              icon={faExclamationTriangle}
+              className="error-icon"
+            />
+            <span className="flex-grow-1">{t("Could not load details.")}</span>
+            {detailsState?.retry && (
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="details-retry-btn"
+                onClick={detailsState.retry}
+              >
+                {t("Retry")}
+              </Button>
+            )}
           </div>
         )}
         {work.wikipediaUrl && work.wikipediaExact === false && (
@@ -73,12 +115,15 @@ export const ExtraTabs = ({ instanceId }) => {
             </a>
           </div>
         )}
-        {!loadingDetails && !work.description && (
-          <div className="description-empty">
-            <FontAwesomeIcon icon={faInfoCircle} />
-            <span>{t("No description available.")}</span>
-          </div>
-        )}
+        {!loadingDetails &&
+          !detailsOffline &&
+          !detailsError &&
+          !work.description && (
+            <div className="description-empty">
+              <FontAwesomeIcon icon={faInfoCircle} />
+              <span>{t("No description available.")}</span>
+            </div>
+          )}
       </Tab>
     </Tabs>
   )

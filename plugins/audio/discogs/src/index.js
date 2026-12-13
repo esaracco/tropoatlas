@@ -359,9 +359,17 @@ export class DiscogsPlugin extends BasePlugin {
   }
 
   async getItemDetails(item) {
-    const master = item.masterid
-      ? await this.getMaster({ id: item.masterid })
-      : null
+    let master = null
+    if (item.masterid) {
+      try {
+        master = await this.getMaster({ id: item.masterid })
+      } catch (err) {
+        console.warn(
+          `Could not fetch master ${item.masterid} for release ${item.releaseid}:`,
+          err,
+        )
+      }
+    }
     const release = await this.getRelease({
       id: item.releaseid,
     })

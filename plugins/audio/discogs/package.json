@@ -1,6 +1,6 @@
 {
   "name": "@tropo/discogs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Discogs plugin for TropoAudio (an album collection manager)",
   "main": "src/index.js",
   "type": "module",
