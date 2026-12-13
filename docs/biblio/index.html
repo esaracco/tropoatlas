@@ -385,6 +385,44 @@
                   >
                 </div>
               </button>
+
+              <button
+                type="button"
+                class="gallery-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-5"
+                id="tab-5"
+                data-target="panel-5"
+              >
+                <div class="tab-index">05</div>
+                <div class="tab-text">
+                  <span class="tab-title">Virtual Shelves</span>
+                  <span class="tab-desc"
+                    >Interactive bookshelf simulator with live LED strips and
+                    ruler mode.</span
+                  >
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="gallery-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-6"
+                id="tab-6"
+                data-target="panel-6"
+              >
+                <div class="tab-index">06</div>
+                <div class="tab-text">
+                  <span class="tab-title">Book Locator</span>
+                  <span class="tab-desc"
+                    >Locate a specific book directly from its detail modal on
+                    virtual shelves.</span
+                  >
+                </div>
+              </button>
             </div>
 
             <div class="gallery-viewport">
@@ -522,6 +560,74 @@
                   license.
                 </p>
               </div>
+
+              <div
+                class="gallery-panel"
+                id="panel-5"
+                role="tabpanel"
+                aria-labelledby="tab-5"
+                hidden
+              >
+                <div class="mockup-window">
+                  <div class="mockup-header">
+                    <div class="mockup-dots" aria-hidden="true">
+                      <span class="mockup-dot dot-orange"></span>
+                      <span class="mockup-dot dot-blue"></span>
+                      <span class="mockup-dot dot-green"></span>
+                    </div>
+                    <div class="mockup-title">Virtual Shelves</div>
+                    <div class="mockup-spacer" aria-hidden="true"></div>
+                  </div>
+                  <div class="mockup-body">
+                    <img
+                      src="./img/5.png"
+                      alt="Virtual bookshelves simulator"
+                      class="mockup-img"
+                      width="800"
+                      height="1092"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+                <p class="gallery-caption">
+                  Interactive virtual bookshelves reflecting active genre and
+                  author filters in real time.
+                </p>
+              </div>
+
+              <div
+                class="gallery-panel"
+                id="panel-6"
+                role="tabpanel"
+                aria-labelledby="tab-6"
+                hidden
+              >
+                <div class="mockup-window">
+                  <div class="mockup-header">
+                    <div class="mockup-dots" aria-hidden="true">
+                      <span class="mockup-dot dot-orange"></span>
+                      <span class="mockup-dot dot-blue"></span>
+                      <span class="mockup-dot dot-green"></span>
+                    </div>
+                    <div class="mockup-title">Book Locator</div>
+                    <div class="mockup-spacer" aria-hidden="true"></div>
+                  </div>
+                  <div class="mockup-body">
+                    <img
+                      src="./img/6.png"
+                      alt="Locating a book on virtual shelves"
+                      class="mockup-img"
+                      width="800"
+                      height="1092"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+                <p class="gallery-caption">
+                  Pinpoint a book's exact shelf and LED position directly from
+                  its detail modal.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -547,6 +653,11 @@
                 </li>
                 <li class="led-list-item">
                   Direct HTTP integration with lightweight ESP32 firmware.
+                </li>
+                <li class="led-list-item">
+                  Built-in interactive virtual bookshelf simulator (works
+                  offline, without hardware, or as a fallback if your controller
+                  is down).
                 </li>
               </ul>
 

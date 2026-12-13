@@ -1,5 +1,6 @@
 import i18n from "../i18n"
 import { toast } from "react-toastify"
+import { LedsClient } from "@tropo/leds"
 import { ledsClient } from "./leds"
 
 import { appMeta } from "./appMeta"
@@ -16,10 +17,14 @@ export const ledsCategoriesColor =
 
 export const ledsWorkColor = import.meta.env.VITE_LEDS_WORK_COLOR || "255,0,0"
 
+export const ledsShelfConfig = LedsClient.parseShelfConfig(
+  import.meta.env.VITE_LEDS_SHELVES,
+  import.meta.env.VITE_LEDS_PER_SHELF,
+)
+
 export function validateSettings() {
-  if (setLeds) {
-    ledsClient.validateSettings((msg, params) =>
-      toast.error(i18n.t(msg, params), { autoClose: false }),
-    )
-  }
+  ledsClient.validateSettings(
+    (msg, params) => toast.error(i18n.t(msg, params), { autoClose: false }),
+    { requireHardware: setLeds },
+  )
 }

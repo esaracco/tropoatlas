@@ -179,11 +179,16 @@
 }
 
 .options-menu-popover .dropdown-item:hover,
-.options-menu-popover .dropdown-item:focus {
+.options-menu-popover .dropdown-item:focus,
+.options-menu-popover .dropdown-item.active {
   background-color: var(
     --tropo-accent-subtle,
     rgba(255, 255, 255, 0.1)
   ) !important;
+}
+
+.options-menu-popover .dropdown-item.active {
+  font-weight: 600;
 }
 
 .options-menu-popover .dropdown-divider {

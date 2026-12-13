@@ -27,7 +27,11 @@ export const validateProviderSettings = () => {
   })
 
   const customFields = getItem("customFieldsInfo")
-  if (Settings.setLeds && customFields && !customFields.supportsPlace) {
+  if (
+    (Settings.setLeds || Settings.ledsShelfConfig) &&
+    customFields &&
+    !customFields.supportsPlace
+  ) {
     toast.error(
       i18n.t(
         "LEDs are enabled but your data provider is not configured to support the physical location field (place).",

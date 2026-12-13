@@ -37,7 +37,7 @@ tropoatlas/
 ├── packages/
 │   ├── core/                # Core domain, storage abstraction, backup/export, Zustand state (@tropo/core)
 │   ├── react/               # Shared React components, modal dialogs, design tokens (@tropo/react)
-│   └── leds/                # Standalone HTTP client for ESP32 LED strip controllers (@tropo/leds)
+│   └── leds/                # Standalone HTTP client & virtual LED simulator engine (@tropo/leds)
 ├── plugins/
 │   ├── audio/
 │   │   └── discogs/         # Discogs API data provider plugin (@tropo/discogs)

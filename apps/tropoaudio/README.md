@@ -14,7 +14,7 @@ _TropoAudio is the direct successor to the original [TropoDisc repository](https
 
 - 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your collection in real-time by artist, style/category, media format, year, rating, or physical shelf location.
 - 🏷️ **Custom Metadata**: Enrich album entries with custom fields: exact shelf position, purchase price, and custom styles.
-- 💡 **Physical LED Shelf Locator & Ruler**: Select an album, styles, or artists, and the corresponding slots on your shelf light up instantly via connected LED strips. Includes a dedicated physical ruler mode to illuminate whole shelves.
+- 💡 **Physical LED Shelf Locator, Ruler & Virtual Simulator**: Select an album, styles, or artists, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual vinyl shelf simulator (works offline and even without ESP32 hardware). Includes a synchronized ruler mode.
 - 📦 **Backup & Complete Collection Export**:
   - **Quick Export**: Exports all cached metadata and album covers into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing album details and high-resolution cover artwork.
@@ -30,6 +30,8 @@ _TropoAudio is the direct successor to the original [TropoDisc repository](https
 <img width="500" alt="Album Details" src="../../docs/audio/img/2.png" />
 <img width="500" alt="Multi-criteria Filter" src="../../docs/audio/img/3.png" />
 <img width="500" alt="About and System Information" src="../../docs/audio/img/4.png" />
+<img width="500" alt="Virtual Shelves Simulator" src="../../docs/audio/img/5.png" />
+<img width="500" alt="Album Location on Virtual Shelves" src="../../docs/audio/img/6.png" />
 
 ---
 
@@ -75,6 +77,8 @@ TropoAudio automatically reads and maps the following optional custom fields cre
 - **`VITE_LEDS_CREATORS_COLOR`**: RGB color for artists filter layer (default: `0,0,130`).
 - **`VITE_LEDS_CATEGORIES_COLOR`**: RGB color for styles filter layer (default: `0,150,0`).
 - **`VITE_LEDS_WORK_COLOR`**: RGB color for focused album modal (default: `255,0,0`).
+- **`VITE_LEDS_SHELVES`**: Number of shelf tiers for the interactive virtual shelf simulator (optional positive integer).
+- **`VITE_LEDS_PER_SHELF`**: Number of LEDs per shelf tier for the virtual shelf simulator (optional positive integer). Setting both `VITE_LEDS_SHELVES` and `VITE_LEDS_PER_SHELF` enables the virtual simulator even when `VITE_SET_LEDS="no"` or offline.
 
 > 💡 **Hardware Setup & Wiring**:
 > To assemble, flash, and connect your physical shelf LED controller, see the [ESP32 LED Controller Firmware Guide](../../firmware/led-controller/README.md) and the [Official Wiring Diagram (SVG)](../../firmware/led-controller/wiring-diagram.svg).

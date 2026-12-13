@@ -6,6 +6,7 @@ import {
   faCog,
   faSync,
   faLightbulb,
+  faLayerGroup,
   faPalette,
   faInfoCircle,
   faLanguage,
@@ -21,12 +22,20 @@ import { ExportBackupModal } from "./ExportBackupModal"
 import { ImportBackupModal } from "./ImportBackupModal"
 import { LedsModal } from "./LedsModal"
 
-export const OptionsMenu = ({ plugin, setLeds, ledsClient, appName }) => {
+export const OptionsMenu = ({
+  plugin,
+  setLeds,
+  ledsClient,
+  shelfConfig,
+  appName,
+}) => {
   const { t } = useTranslation()
   const terminology = getPluginTerminology(plugin)
   const isOnline = useAppStore((s) => s.isOnline)
   const isSyncing = useAppStore((s) => s.isSyncing)
   const setShowAbout = useAppStore((s) => s.setShowAbout)
+  const showShelfSimulator = useAppStore((s) => s.showShelfSimulator)
+  const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
 
   const [isBackupBusy, setIsBackupBusy] = useState(false)
   const [showSyncModal, setShowSyncModal] = useState(false)
@@ -161,6 +170,20 @@ export const OptionsMenu = ({ plugin, setLeds, ledsClient, appName }) => {
                 className="options-menu-icon"
               />
               <span>{t("Leds control")}</span>
+            </Dropdown.Item>
+          )}
+
+          {shelfConfig && (
+            <Dropdown.Item
+              onClick={() => setShowShelfSimulator(!showShelfSimulator)}
+              active={showShelfSimulator}
+              className="d-flex align-items-center gap-2 py-2"
+            >
+              <FontAwesomeIcon
+                icon={faLayerGroup}
+                className="options-menu-icon"
+              />
+              <span>{t("Virtual shelves")}</span>
             </Dropdown.Item>
           )}
 

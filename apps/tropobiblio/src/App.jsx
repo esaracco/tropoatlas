@@ -14,6 +14,7 @@ import {
   InfoBar,
   Result,
   About,
+  ShelfSimulator,
   useNetworkStatus,
 } from "@tropo/react"
 import { useAppStore, initCollectionStorage } from "@tropo/core"
@@ -91,7 +92,19 @@ const App = () => {
         appName={Settings.appName}
         setLeds={Settings.setLeds}
         ledsClient={ledsClient}
+        shelfConfig={Settings.ledsShelfConfig}
         showFormats={false}
+      />
+      <ShelfSimulator
+        plugin={plugin}
+        shelfConfig={Settings.ledsShelfConfig}
+        mediaType="book"
+        placeholder={workPlaceholder}
+        ledsColors={{
+          categories: Settings.ledsCategoriesColor,
+          creators: Settings.ledsCreatorsColor,
+          work: Settings.ledsWorkColor,
+        }}
       />
       <About plugin={plugin} appName={Settings.appName} />
       <Result
@@ -105,6 +118,7 @@ const App = () => {
         }}
         setLeds={Settings.setLeds}
         ledsClient={ledsClient}
+        shelfConfig={Settings.ledsShelfConfig}
         renderExtraTabs={(instanceId) => <ExtraTabs instanceId={instanceId} />}
         renderHeaderDetails={(item) => <HeaderDetails item={item} />}
       />

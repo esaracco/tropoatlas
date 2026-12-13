@@ -399,6 +399,44 @@
                   >
                 </div>
               </button>
+
+              <button
+                type="button"
+                class="gallery-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-5"
+                id="tab-5"
+                data-target="panel-5"
+              >
+                <div class="tab-index">05</div>
+                <div class="tab-text">
+                  <span class="tab-title">Étagères virtuelles</span>
+                  <span class="tab-desc"
+                    >Simulateur interactif de bibliothèque avec rubans LED et
+                    réglette.</span
+                  >
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="gallery-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-6"
+                id="tab-6"
+                data-target="panel-6"
+              >
+                <div class="tab-index">06</div>
+                <div class="tab-text">
+                  <span class="tab-title">Localisation de livre</span>
+                  <span class="tab-desc"
+                    >Repérez un livre précis directement depuis sa fiche sur les
+                    étagères virtuelles.</span
+                  >
+                </div>
+              </button>
             </div>
 
             <div class="gallery-viewport">
@@ -536,6 +574,74 @@
                   licence libre.
                 </p>
               </div>
+
+              <div
+                class="gallery-panel"
+                id="panel-5"
+                role="tabpanel"
+                aria-labelledby="tab-5"
+                hidden
+              >
+                <div class="mockup-window">
+                  <div class="mockup-header">
+                    <div class="mockup-dots" aria-hidden="true">
+                      <span class="mockup-dot dot-orange"></span>
+                      <span class="mockup-dot dot-blue"></span>
+                      <span class="mockup-dot dot-green"></span>
+                    </div>
+                    <div class="mockup-title">Étagères virtuelles</div>
+                    <div class="mockup-spacer" aria-hidden="true"></div>
+                  </div>
+                  <div class="mockup-body">
+                    <img
+                      src="./img/5.png"
+                      alt="Simulateur de bibliothèque virtuelle"
+                      class="mockup-img"
+                      width="800"
+                      height="1092"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+                <p class="gallery-caption">
+                  Étagères virtuelles interactives reflétant en temps réel les
+                  filtres de genres et d'auteurs actifs.
+                </p>
+              </div>
+
+              <div
+                class="gallery-panel"
+                id="panel-6"
+                role="tabpanel"
+                aria-labelledby="tab-6"
+                hidden
+              >
+                <div class="mockup-window">
+                  <div class="mockup-header">
+                    <div class="mockup-dots" aria-hidden="true">
+                      <span class="mockup-dot dot-orange"></span>
+                      <span class="mockup-dot dot-blue"></span>
+                      <span class="mockup-dot dot-green"></span>
+                    </div>
+                    <div class="mockup-title">Localisation de livre</div>
+                    <div class="mockup-spacer" aria-hidden="true"></div>
+                  </div>
+                  <div class="mockup-body">
+                    <img
+                      src="./img/6.png"
+                      alt="Localisation d'un livre sur les étagères virtuelles"
+                      class="mockup-img"
+                      width="800"
+                      height="1092"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+                <p class="gallery-caption">
+                  Repérez l'étage et la LED exacts d'un livre directement depuis
+                  sa fiche détaillée.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -559,6 +665,11 @@
                 </li>
                 <li class="led-list-item">
                   Intégration HTTP directe avec un petit firmware ESP32.
+                </li>
+                <li class="led-list-item">
+                  Simulateur interactif de bibliothèque intégré (fonctionne
+                  hors-ligne, sans matériel ou en secours si votre montage est
+                  en panne).
                 </li>
               </ul>
 

@@ -21,6 +21,7 @@ export const Header = ({
   plugin,
   setLeds,
   ledsClient,
+  shelfConfig,
   showFormats = false,
   appName,
 }) => {
@@ -267,6 +268,7 @@ export const Header = ({
                 plugin={plugin}
                 setLeds={setLeds}
                 ledsClient={ledsClient}
+                shelfConfig={shelfConfig}
                 appName={appName}
               />
             </div>

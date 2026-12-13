@@ -1,0 +1,617 @@
+import React, { useMemo, useState, useEffect, useRef, useCallback } from "react"
+import { createPortal } from "react-dom"
+import { Modal, Button } from "react-bootstrap"
+import { useTranslation } from "react-i18next"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import {
+  faLayerGroup,
+  faRulerHorizontal,
+  faExpand,
+  faTimes,
+} from "@fortawesome/free-solid-svg-icons"
+import {
+  useAppStore,
+  useCollectionStore,
+  getPluginTerminology,
+} from "@tropo/core"
+import { LedsClient } from "@tropo/leds"
+import { ShelfBookcaseSvg, getLedAnchor } from "./ShelfBookcaseSvg"
+
+import "./ShelfSimulator.css"
+
+function rgbToCss(rgbStr, fallback = "255,255,255") {
+  const parsed =
+    LedsClient.parseColor(rgbStr) || LedsClient.parseColor(fallback)
+  if (!parsed) return "rgb(255, 255, 255)"
+  return `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`
+}
+
+// Reusable shelf simulator body shared by docked panel and expanded modal
+const ShelfSimulatorBody = ({
+  plugin,
+  shelfConfig,
+  mediaType,
+  ledsColors,
+  placeholder,
+  pickerPlace,
+  setPickerPlace,
+  lastOpenedPlace,
+  setLastOpenedPlace,
+  isModal = false,
+  onCloseModal,
+}) => {
+  const { t } = useTranslation()
+  const terminology = getPluginTerminology(plugin)
+  const ledCommands = useAppStore((s) => s.ledCommands)
+  const setFromRuler = useAppStore((s) => s.setFromRuler)
+  const rulerActive = useAppStore((s) => s.rulerActive)
+  const setRulerActive = useAppStore((s) => s.setRulerActive)
+  const activeWorkId = useAppStore((s) => s.activeWorkId)
+  const setActiveWorkId = useAppStore((s) => s.setActiveWorkId)
+  const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
+  const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
+  const items = useCollectionStore((s) => s.items)
+  const selected = useCollectionStore((s) => s.selected)
+  const clearFilters = useCollectionStore((s) => s.clearFilters)
+
+  const [hoveredPlace, setHoveredPlace] = useState(null)
+  const [popoverCoords, setPopoverCoords] = useState(null)
+  const stageRef = useRef(null)
+  const wrapperRef = useRef(null)
+
+  const ledState = useMemo(
+    () =>
+      LedsClient.computeLedState({
+        commands: ledCommands,
+        shelves: shelfConfig.shelves,
+        ledsPerShelf: shelfConfig.ledsPerShelf,
+      }),
+    [ledCommands, shelfConfig.shelves, shelfConfig.ledsPerShelf],
+  )
+
+  const activeLedMap = useMemo(() => {
+    const map = new Map()
+    for (const led of ledState.activeLeds) {
+      map.set(led.place, led)
+    }
+    return map
+  }, [ledState.activeLeds])
+
+  // Index collection items by numeric place for interactive LED inspection
+  const itemsByPlace = useMemo(() => {
+    const map = new Map()
+    for (const key in items) {
+      const item = items[key]
+      const pos = LedsClient.parsePositiveInt(item?.place)
+      if (!pos) continue
+      if (!map.has(pos)) {
+        map.set(pos, [])
+      }
+      map.get(pos).push(item)
+    }
+    return map
+  }, [items])
+
+  // Clear inspected places if those LEDs are no longer lit
+  useEffect(() => {
+    if (pickerPlace !== null && !activeLedMap.has(pickerPlace)) {
+      setPickerPlace(null)
+    }
+    if (hoveredPlace !== null && !activeLedMap.has(hoveredPlace)) {
+      setHoveredPlace(null)
+    }
+    if (lastOpenedPlace !== null && !activeLedMap.has(lastOpenedPlace)) {
+      setLastOpenedPlace(null)
+    }
+  }, [
+    pickerPlace,
+    hoveredPlace,
+    lastOpenedPlace,
+    activeLedMap,
+    setPickerPlace,
+    setLastOpenedPlace,
+  ])
+
+  // Keep the active modal work visible in the inspector bar
+  const activeWorkPlace = useMemo(() => {
+    if (!activeWorkId) return null
+    const pos = LedsClient.parsePositiveInt(items[activeWorkId]?.place)
+    return pos && activeLedMap.has(pos) ? pos : null
+  }, [activeWorkId, items, activeLedMap])
+
+  // Hover always stays responsive; fall back to open or last opened work
+  const inspectedPlace = hoveredPlace ?? activeWorkPlace ?? lastOpenedPlace
+  const inspectedLed =
+    inspectedPlace !== null ? activeLedMap.get(inspectedPlace) : null
+  const inspectedItems = inspectedLed
+    ? itemsByPlace.get(inspectedLed.place) || []
+    : []
+
+  const activeKey = activeWorkId != null ? String(activeWorkId) : null
+  const previewItem =
+    (activeKey &&
+      inspectedItems.find((item) => String(item.id) === activeKey)) ||
+    inspectedItems[0]
+  const hiddenCount = Math.max(0, inspectedItems.length - 1)
+
+  const pickerLed = pickerPlace !== null ? activeLedMap.get(pickerPlace) : null
+  const pickerItems = pickerLed ? itemsByPlace.get(pickerLed.place) || [] : []
+  const pickerAnchor = useMemo(
+    () =>
+      pickerLed
+        ? getLedAnchor({
+            shelfIndex: pickerLed.shelfIndex,
+            ledIndex: pickerLed.ledIndex,
+            shelves: shelfConfig.shelves,
+            ledsPerShelf: shelfConfig.ledsPerShelf,
+          })
+        : null,
+    [pickerLed, shelfConfig.shelves, shelfConfig.ledsPerShelf],
+  )
+
+  // Compute viewport-fixed coordinates so stage overflow never clips popover
+  const updatePopoverPosition = useCallback(() => {
+    if (!pickerAnchor || !wrapperRef.current || !stageRef.current) {
+      setPopoverCoords(null)
+      return
+    }
+
+    const wrapperRect = wrapperRef.current.getBoundingClientRect()
+    const stageRect = stageRef.current.getBoundingClientRect()
+    const x = wrapperRect.left + (pickerAnchor.xPct / 100) * wrapperRect.width
+    const y = wrapperRect.top + (pickerAnchor.yPct / 100) * wrapperRect.height
+
+    // Close popover if its anchored LED scrolls outside the visible stage
+    if (
+      y < stageRect.top ||
+      y > stageRect.bottom ||
+      x < stageRect.left ||
+      x > stageRect.right
+    ) {
+      setPickerPlace(null)
+      return
+    }
+
+    const popoverWidth = Math.min(290, window.innerWidth - 24)
+    const left = Math.max(
+      12,
+      Math.min(x - popoverWidth / 2, window.innerWidth - popoverWidth - 12),
+    )
+    const openBelow = window.innerHeight - y >= 210
+
+    setPopoverCoords({
+      width: popoverWidth,
+      left,
+      ...(openBelow
+        ? { top: y + 12 }
+        : { bottom: window.innerHeight - y + 12 }),
+    })
+  }, [pickerAnchor, setPickerPlace])
+
+  useEffect(() => {
+    if (!pickerAnchor || pickerItems.length <= 1) {
+      setPopoverCoords(null)
+      return
+    }
+
+    updatePopoverPosition()
+    const stageEl = stageRef.current
+    stageEl?.addEventListener("scroll", updatePopoverPosition, {
+      passive: true,
+    })
+    window.addEventListener("resize", updatePopoverPosition)
+
+    return () => {
+      stageEl?.removeEventListener("scroll", updatePopoverPosition)
+      window.removeEventListener("resize", updatePopoverPosition)
+    }
+  }, [pickerAnchor, pickerItems.length, updatePopoverPosition])
+
+  const handleOpenItem = (itemId, place = null) => {
+    const resolvedPlace =
+      place ?? LedsClient.parsePositiveInt(items[itemId]?.place)
+    if (resolvedPlace) {
+      setLastOpenedPlace(resolvedPlace)
+    }
+    setActiveWorkId(itemId)
+    if (isModal && onCloseModal) {
+      onCloseModal()
+    }
+  }
+
+  const handleSelectPlace = (place) => {
+    const placeItems = itemsByPlace.get(place) || []
+    if (placeItems.length === 1) {
+      setPickerPlace(null)
+      handleOpenItem(placeItems[0].id, place)
+      return
+    }
+    if (placeItems.length > 1) {
+      setLastOpenedPlace(place)
+      setPickerPlace((prev) => (prev === place ? null : place))
+    }
+  }
+
+  const handleToggleRuler = () => {
+    const nextState = !rulerActive
+    if (nextState && (selected.categories.length || selected.creators.length)) {
+      setFromRuler(true)
+      clearFilters()
+    }
+    if (nextState) {
+      setPickerPlace(null)
+    }
+    setRulerActive(nextState)
+  }
+
+  const activeCount = ledState.activeLeds.length
+  const activeCountLabel =
+    activeCount === 1
+      ? t("{{count}} active LED", { count: activeCount })
+      : t("{{count}} active LEDs", { count: activeCount })
+
+  const outOfBoundsLabel =
+    ledState.outOfBoundsCount === 1
+      ? t("{{count}} position exceeds the configured LED count ({{total}})", {
+          count: ledState.outOfBoundsCount,
+          total: ledState.totalLeds,
+        })
+      : t("{{count}} positions exceed the configured LED count ({{total}})", {
+          count: ledState.outOfBoundsCount,
+          total: ledState.totalLeds,
+        })
+
+  const categoryColor = rgbToCss(ledsColors?.categories, "0,150,0")
+  const creatorColor = rgbToCss(ledsColors?.creators, "0,0,130")
+  const workColor = rgbToCss(ledsColors?.work, "255,0,0")
+
+  return (
+    <>
+      <div className="shelf-simulator-toolbar">
+        <div className="shelf-simulator-title-group">
+          {!isModal && (
+            <>
+              <FontAwesomeIcon
+                icon={faLayerGroup}
+                className="text-muted"
+                aria-hidden="true"
+              />
+              <span className="shelf-simulator-title">
+                {t("Virtual shelves")}
+              </span>
+            </>
+          )}
+          <span className="shelf-simulator-badge">
+            {shelfConfig.shelves} × {shelfConfig.ledsPerShelf}
+          </span>
+          {activeCount > 0 && (
+            <span className="shelf-simulator-badge shelf-simulator-badge-active">
+              {activeCountLabel}
+            </span>
+          )}
+        </div>
+
+        <div className="shelf-simulator-legend" aria-hidden="true">
+          <span className="shelf-legend-item">
+            <span
+              className="shelf-legend-dot"
+              style={{ backgroundColor: categoryColor }}
+            />
+            <span>{t(terminology.categories)}</span>
+          </span>
+          <span className="shelf-legend-item">
+            <span
+              className="shelf-legend-dot"
+              style={{ backgroundColor: creatorColor }}
+            />
+            <span>{t(terminology.creators || terminology.creator)}</span>
+          </span>
+          <span className="shelf-legend-item">
+            <span
+              className="shelf-legend-dot"
+              style={{ backgroundColor: workColor }}
+            />
+            <span>{t("Selection")}</span>
+          </span>
+        </div>
+
+        <div className="shelf-simulator-actions">
+          <button
+            type="button"
+            className={`shelf-action-btn ${rulerActive ? "active" : ""}`}
+            onClick={handleToggleRuler}
+            title={
+              rulerActive ? t("Turn off the ruler") : t("Turn on the ruler")
+            }
+            aria-pressed={rulerActive}
+          >
+            <FontAwesomeIcon icon={faRulerHorizontal} />
+            <span>{t("Ruler")}</span>
+          </button>
+
+          {!isModal && (
+            <>
+              <button
+                type="button"
+                className="shelf-action-btn"
+                onClick={() => setShowShelfModal(true)}
+                title={t("Expand view")}
+                aria-label={t("Expand view")}
+              >
+                <FontAwesomeIcon icon={faExpand} />
+              </button>
+              <button
+                type="button"
+                className="shelf-action-btn"
+                onClick={() => setShowShelfSimulator(false)}
+                title={t("Close")}
+                aria-label={t("Close")}
+              >
+                <FontAwesomeIcon icon={faTimes} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div
+        className="shelf-simulator-workspace"
+        onMouseLeave={() => setHoveredPlace(null)}
+      >
+        <div
+          ref={stageRef}
+          className="shelf-simulator-stage"
+          onClick={() => {
+            if (pickerPlace !== null) {
+              setPickerPlace(null)
+            }
+          }}
+        >
+          <div ref={wrapperRef} className="shelf-bookcase-wrapper">
+            <ShelfBookcaseSvg
+              shelves={shelfConfig.shelves}
+              ledsPerShelf={shelfConfig.ledsPerShelf}
+              mediaType={mediaType}
+              activeLeds={ledState.activeLeds}
+              rulerActive={rulerActive}
+              inspectedPlace={pickerPlace ?? inspectedPlace}
+              onHoverPlace={setHoveredPlace}
+              onSelectPlace={handleSelectPlace}
+            />
+          </div>
+        </div>
+
+        {pickerLed &&
+          pickerItems.length > 1 &&
+          popoverCoords &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className={`shelf-led-popover${isModal ? " in-modal" : ""}`}
+              style={popoverCoords}
+              onClick={(e) => e.stopPropagation()}
+              onMouseEnter={() => setHoveredPlace(pickerLed.place)}
+            >
+              <div className="shelf-led-popover-header">
+                <span className="shelf-inspector-location">
+                  <span
+                    className="shelf-legend-dot"
+                    style={{
+                      backgroundColor: `rgb(${pickerLed.r}, ${pickerLed.g}, ${pickerLed.b})`,
+                    }}
+                  />
+                  <span>
+                    {t("Shelf {{shelf}}", {
+                      shelf: pickerLed.shelfIndex + 1,
+                    })}{" "}
+                    · {t("LED {{led}}", { led: pickerLed.ledIndex + 1 })}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="shelf-popover-close-btn"
+                  onClick={() => setPickerPlace(null)}
+                  aria-label={t("Close")}
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              </div>
+              <div className="shelf-led-popover-list">
+                {pickerItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="shelf-led-popover-item"
+                    onClick={() => handleOpenItem(item.id, pickerLed.place)}
+                  >
+                    <img
+                      src={item.cover || placeholder}
+                      alt=""
+                      className="shelf-inspector-thumb"
+                    />
+                    <span className="shelf-inspector-item-text">
+                      <strong>{item.title}</strong>
+                      {item.creator && (
+                        <span className="shelf-inspector-item-creator">
+                          – {item.creator}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>,
+            document.body,
+          )}
+
+        <div className="shelf-inspector-bar">
+          {inspectedLed ? (
+            <div className="shelf-inspector-content">
+              <span className="shelf-inspector-location">
+                <span
+                  className="shelf-legend-dot"
+                  style={{
+                    backgroundColor: `rgb(${inspectedLed.r}, ${inspectedLed.g}, ${inspectedLed.b})`,
+                  }}
+                />
+                <span>
+                  {t("Shelf {{shelf}}", { shelf: inspectedLed.shelfIndex + 1 })}{" "}
+                  · {t("LED {{led}}", { led: inspectedLed.ledIndex + 1 })}
+                </span>
+                {inspectedLed.shelfIndex > 0 && (
+                  <span className="shelf-inspector-global-pos">
+                    (#{inspectedLed.place})
+                  </span>
+                )}
+              </span>
+
+              {previewItem ? (
+                <div className="shelf-inspector-items">
+                  <button
+                    type="button"
+                    className="shelf-inspector-item-btn"
+                    onClick={() =>
+                      handleOpenItem(previewItem.id, inspectedLed.place)
+                    }
+                  >
+                    <img
+                      src={previewItem.cover || placeholder}
+                      alt=""
+                      className="shelf-inspector-thumb"
+                    />
+                    <span className="shelf-inspector-item-text">
+                      <strong>{previewItem.title}</strong>
+                      {previewItem.creator && (
+                        <span className="shelf-inspector-item-creator">
+                          – {previewItem.creator}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  {hiddenCount > 0 && (
+                    <button
+                      type="button"
+                      className="shelf-inspector-more"
+                      onClick={() => setPickerPlace(inspectedLed.place)}
+                    >
+                      +{hiddenCount}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <span className="shelf-inspector-hint">
+                  {t("No item assigned to this LED")}
+                </span>
+              )}
+            </div>
+          ) : (
+            <span className="shelf-inspector-hint">
+              {activeCount > 0
+                ? t("Hover a lit LED to preview, click to open")
+                : t(
+                    "Select a filter or open an item to illuminate the shelves",
+                  )}
+            </span>
+          )}
+
+          {ledState.outOfBoundsCount > 0 && (
+            <span className="shelf-inspector-warning ms-auto">
+              {outOfBoundsLabel}
+            </span>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+export const ShelfSimulator = ({
+  plugin,
+  shelfConfig,
+  mediaType = "vinyl",
+  ledsColors,
+  placeholder,
+}) => {
+  const { t } = useTranslation()
+  const showShelfSimulator = useAppStore((s) => s.showShelfSimulator)
+  const showShelfModal = useAppStore((s) => s.showShelfModal)
+  const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
+  const activeWorkId = useAppStore((s) => s.activeWorkId)
+  const [pickerPlace, setPickerPlace] = useState(null)
+  const [lastOpenedPlace, setLastOpenedPlace] = useState(null)
+
+  // Dismiss any stale multi-item popover when locating an open work
+  useEffect(() => {
+    if (showShelfModal && activeWorkId != null) {
+      setPickerPlace(null)
+    }
+  }, [showShelfModal, activeWorkId])
+
+  if (!shelfConfig) return null
+
+  return (
+    <>
+      {showShelfSimulator && !showShelfModal && (
+        <section
+          className="shelf-simulator-panel"
+          aria-label={t("Virtual shelves")}
+        >
+          <ShelfSimulatorBody
+            plugin={plugin}
+            shelfConfig={shelfConfig}
+            mediaType={mediaType}
+            ledsColors={ledsColors}
+            placeholder={placeholder}
+            pickerPlace={pickerPlace}
+            setPickerPlace={setPickerPlace}
+            lastOpenedPlace={lastOpenedPlace}
+            setLastOpenedPlace={setLastOpenedPlace}
+          />
+        </section>
+      )}
+
+      {showShelfModal && (
+        <Modal
+          show={true}
+          onHide={() => setShowShelfModal(false)}
+          className="shelf-simulator-modal"
+          backdropClassName="shelf-simulator-modal-backdrop"
+          scrollable
+          fullscreen="sm-down"
+          centered
+        >
+          <Modal.Header closeButton>
+            <Modal.Title className="d-flex align-items-center gap-2 fs-6">
+              <FontAwesomeIcon icon={faLayerGroup} />
+              <span>{t("Virtual shelves")}</span>
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <ShelfSimulatorBody
+              plugin={plugin}
+              shelfConfig={shelfConfig}
+              mediaType={mediaType}
+              ledsColors={ledsColors}
+              placeholder={placeholder}
+              pickerPlace={pickerPlace}
+              setPickerPlace={setPickerPlace}
+              lastOpenedPlace={lastOpenedPlace}
+              setLastOpenedPlace={setLastOpenedPlace}
+              isModal={true}
+              onCloseModal={() => setShowShelfModal(false)}
+            />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowShelfModal(false)}
+            >
+              {t("Close")}
+            </Button>
+          </Modal.Footer>
+        </Modal>
+      )}
+    </>
+  )
+}

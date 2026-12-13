@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react"
 import {
+  useAppStore,
   useCollectionStore,
   getItem,
   setLargeItem,
@@ -8,6 +9,7 @@ import {
   cleanPrice,
   getPluginTerminology,
 } from "@tropo/core"
+import { LedsClient } from "@tropo/leds"
 import { useTranslation } from "react-i18next"
 import { Modal, Button, Table, Form, InputGroup } from "react-bootstrap"
 import { toast } from "react-toastify"
@@ -16,7 +18,12 @@ import ImageGallery from "react-image-gallery"
 import "react-image-gallery/styles/image-gallery.css"
 import { Rating } from "react-simple-star-rating"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faPen, faUser, faTimes } from "@fortawesome/free-solid-svg-icons"
+import {
+  faPen,
+  faUser,
+  faTimes,
+  faLightbulb,
+} from "@fortawesome/free-solid-svg-icons"
 
 import ConfirmModal from "../../ConfirmModal/index.jsx"
 import WorkCategoryButtons from "./WorkCategoryButtons"
@@ -30,11 +37,13 @@ export const GenericWorkModal = ({
   renderExtraTabs,
   placeholder,
   currency,
+  shelfConfig,
   renderHeaderDetails,
   renderExtraRows,
 }) => {
   const terminology = getPluginTerminology(plugin)
   const canResetRating = plugin?.canResetRating ? plugin.canResetRating() : true
+  const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
   const setItems = useCollectionStore((s) => s.setItems)
   const setCategories = useCollectionStore((s) => s.setCategories)
   const setFilter = useCollectionStore((s) => s.setFilter)
@@ -266,6 +275,13 @@ export const GenericWorkModal = ({
     setFormState((prev) => ({ ...prev, [el.dataset.field]: el.value }))
   }
 
+  const savedPlaceNum = LedsClient.parsePositiveInt(release?.place)
+  const canLocateOnShelf = Boolean(
+    shelfConfig &&
+    savedPlaceNum &&
+    savedPlaceNum <= shelfConfig.shelves * shelfConfig.ledsPerShelf,
+  )
+
   const providerUrl =
     release?.externalUrl ||
     (plugin?.getItemExternalUrl ? plugin.getItemExternalUrl(release) : null)
@@ -391,6 +407,17 @@ export const GenericWorkModal = ({
                         data-field="place"
                         onChange={onChange}
                       />
+                      {canLocateOnShelf && (
+                        <Button
+                          variant="secondary"
+                          className="place-locate-btn"
+                          onClick={() => setShowShelfModal(true)}
+                          title={t("Locate on virtual shelves")}
+                          aria-label={t("Locate on virtual shelves")}
+                        >
+                          <FontAwesomeIcon icon={faLightbulb} />
+                        </Button>
+                      )}
                     </InputGroup>
                   </td>
                 </tr>

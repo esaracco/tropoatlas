@@ -1,0 +1,483 @@
+/* Shelf simulator theme variables */
+.shelf-simulator-panel,
+.shelf-simulator-modal {
+  --shelf-wood-top: #3a3f4b;
+  --shelf-wood-bottom: #252932;
+  --shelf-frame-stroke: rgba(255, 255, 255, 0.14);
+  --shelf-cavity-top: #0b0e14;
+  --shelf-cavity-bottom: #121722;
+  --shelf-strip-bg: #07090d;
+  --shelf-scale-color: rgba(226, 232, 240, 0.58);
+}
+
+[data-theme="light"] .shelf-simulator-panel,
+[data-theme="light"] .shelf-simulator-modal {
+  --shelf-wood-top: #9c8266;
+  --shelf-wood-bottom: #7b634b;
+  --shelf-frame-stroke: rgba(65, 48, 32, 0.35);
+  --shelf-cavity-top: #1d222b;
+  --shelf-cavity-bottom: #272d38;
+  --shelf-strip-bg: #12151c;
+  --shelf-scale-color: rgba(255, 255, 255, 0.85);
+}
+
+/* Docked collapsible panel below Header */
+.shelf-simulator-panel {
+  flex-shrink: 0;
+  background: var(--tropo-surface);
+  border-bottom: 1px solid var(--tropo-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  max-height: 46vh;
+  z-index: 1010;
+}
+
+.shelf-simulator-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.45rem 0.85rem;
+  background: var(--tropo-surface-2);
+  border-bottom: 1px solid var(--tropo-border);
+}
+
+.shelf-simulator-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.shelf-simulator-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tropo-text);
+  white-space: nowrap;
+}
+
+.shelf-simulator-badge {
+  font-size: 0.74rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: var(--tropo-surface-3);
+  color: var(--tropo-text-muted);
+  border: 1px solid var(--tropo-border);
+  white-space: nowrap;
+}
+
+.shelf-simulator-badge-active {
+  color: var(--tropo-text);
+  border-color: var(--tropo-accent);
+}
+
+.shelf-simulator-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.76rem;
+  color: var(--tropo-text-muted);
+}
+
+.shelf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  white-space: nowrap;
+}
+
+.shelf-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.shelf-simulator-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.shelf-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 28px;
+  padding: 0 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--tropo-border);
+  background: var(--tropo-surface);
+  color: var(--tropo-text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.shelf-action-btn:hover {
+  background: var(--tropo-accent-subtle);
+  color: var(--tropo-text);
+  border-color: var(--tropo-accent);
+}
+
+.shelf-action-btn.active {
+  background: var(--tropo-accent-subtle);
+  color: var(--tropo-text);
+  border-color: var(--tropo-accent);
+}
+
+/* Scrollable SVG stage */
+.shelf-simulator-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.shelf-simulator-stage {
+  padding: 0.65rem 0.85rem 0.4rem;
+  overflow-y: auto;
+  overflow-x: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.shelf-bookcase-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 1040px;
+  min-width: 520px;
+  margin: 0 auto;
+}
+
+.shelf-bookcase-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Floating picker popover anchored to a multi-item LED */
+.shelf-led-popover {
+  position: fixed;
+  z-index: 1045;
+  background: var(--tropo-surface);
+  border: 1px solid var(--tropo-accent);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.shelf-led-popover.in-modal {
+  z-index: 1075;
+}
+
+.shelf-led-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  background: var(--tropo-surface-2);
+  border-bottom: 1px solid var(--tropo-border);
+  font-size: 0.76rem;
+}
+
+.shelf-popover-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tropo-text-muted);
+  cursor: pointer;
+}
+
+.shelf-popover-close-btn:hover {
+  background: var(--tropo-accent-subtle);
+  color: var(--tropo-text);
+}
+
+.shelf-led-popover-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 0.25rem;
+  gap: 0.2rem;
+}
+
+.shelf-led-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.28rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--tropo-text);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.shelf-led-popover-item:hover {
+  background: var(--tropo-accent-subtle);
+  border-color: var(--tropo-accent);
+}
+
+.shelf-tier-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--tropo-text-muted);
+  user-select: none;
+}
+
+.shelf-scale-labels text {
+  font-size: 8.5px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  fill: var(--shelf-scale-color);
+  user-select: none;
+}
+
+.shelf-led-interactive {
+  cursor: pointer;
+  outline: none;
+}
+
+.shelf-led-interactive:focus-visible circle {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+/* 500ms blink cycle matching ESP32 firmware */
+@keyframes shelf-led-blink-kf {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.12;
+  }
+}
+
+.shelf-led-blink {
+  animation: shelf-led-blink-kf 1s steps(1, end) infinite;
+}
+
+/* Interactive LED inspector bar */
+.shelf-inspector-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0 0.85rem;
+  height: 46px;
+  flex-shrink: 0;
+  background: var(--tropo-surface-2);
+  border-top: 1px solid var(--tropo-border);
+  font-size: 0.8rem;
+  overflow: hidden;
+}
+
+.shelf-inspector-hint {
+  color: var(--tropo-text-muted);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-inspector-warning {
+  font-size: 0.76rem;
+  color: var(--tropo-danger-text);
+  background: var(--tropo-danger-bg);
+  border: 1px solid var(--tropo-danger-border);
+  border-radius: 5px;
+  padding: 0.15rem 0.5rem;
+  white-space: nowrap;
+}
+
+.shelf-inspector-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.65rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.shelf-inspector-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--tropo-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.shelf-inspector-global-pos {
+  font-weight: 400;
+  color: var(--tropo-text-muted);
+  font-size: 0.75rem;
+}
+
+.shelf-inspector-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shelf-inspector-items::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf-inspector-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 30px;
+  max-width: 280px;
+  flex-shrink: 0;
+  padding: 0 0.5rem 0 0.25rem;
+  border-radius: 6px;
+  border: 1px solid var(--tropo-border);
+  background: var(--tropo-surface);
+  color: var(--tropo-text);
+  font-size: 0.78rem;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.shelf-inspector-item-btn:hover {
+  background: var(--tropo-accent-subtle);
+  border-color: var(--tropo-accent);
+}
+
+.shelf-inspector-thumb {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.shelf-inspector-item-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-inspector-item-creator {
+  color: var(--tropo-text-muted);
+  margin-left: 0.25rem;
+}
+
+.shelf-inspector-more {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: var(--tropo-surface-3);
+  color: var(--tropo-text-muted);
+  border: 1px solid var(--tropo-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.shelf-inspector-more:hover {
+  background: var(--tropo-accent-subtle);
+  color: var(--tropo-text);
+  border-color: var(--tropo-accent);
+}
+
+/* Wide modal override above global 500px cap */
+.shelf-simulator-modal {
+  z-index: 1065 !important;
+}
+
+.shelf-simulator-modal-backdrop {
+  z-index: 1060 !important;
+}
+
+@media (min-width: 576px) {
+  .modal.shelf-simulator-modal .modal-dialog {
+    width: 94vw;
+    max-width: 1320px;
+  }
+}
+
+.shelf-simulator-modal .shelf-bookcase-wrapper {
+  max-width: 100%;
+}
+
+.shelf-simulator-modal .modal-body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shelf-simulator-modal .shelf-simulator-stage {
+  padding: 0.9rem 1rem;
+}
+
+/* Locate button inside GenericWorkModal location input */
+.WorkModal .place-locate-btn {
+  height: 24px;
+  padding: 0 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  border: none;
+  background-color: var(--tropo-surface-3);
+  color: var(--tropo-text);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.WorkModal .place-locate-btn:hover {
+  background-color: var(--tropo-accent);
+  color: var(--tropo-bg);
+}
+
+@media (max-width: 767.98px) {
+  .shelf-simulator-legend {
+    display: none;
+  }
+
+  .shelf-simulator-panel {
+    max-height: 42vh;
+  }
+}

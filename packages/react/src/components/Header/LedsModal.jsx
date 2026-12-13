@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React from "react"
 import { Modal, Button, Container } from "react-bootstrap"
 import { useTranslation } from "react-i18next"
 import { useAppStore, useCollectionStore } from "@tropo/core"
@@ -7,33 +7,31 @@ import { useAppStore, useCollectionStore } from "@tropo/core"
 export const LedsModal = ({ show, onHide, ledsClient }) => {
   const { t } = useTranslation()
   const setFromRuler = useAppStore((s) => s.setFromRuler)
+  const rulerActive = useAppStore((s) => s.rulerActive)
+  const setRulerActive = useAppStore((s) => s.setRulerActive)
   const clearFilters = useCollectionStore((s) => s.clearFilters)
   const selected = useCollectionStore((s) => s.selected)
-  const [rulerShown, setRulerShown] = useState(false)
 
   // LEDs handlers
   const setRulerState = (state) => {
-    if (state === rulerShown) return
-    if (
-      !rulerShown &&
-      (selected.categories.length || selected.creators.length)
-    ) {
+    if (state === rulerActive) return
+    if (state && (selected.categories.length || selected.creators.length)) {
       setFromRuler(true)
       clearFilters()
     }
-    ledsClient.setRuler({ show: state }).catch(() => {})
-    setRulerShown(state)
+    setRulerActive(state)
   }
 
   const handleResetLeds = () => {
     if (
-      !rulerShown &&
+      !rulerActive &&
       (selected.categories.length || selected.creators.length)
     ) {
       clearFilters()
+    } else if (rulerActive) {
+      setRulerActive(false)
     } else {
       ledsClient.setRuler({ show: false }).catch(() => {})
-      setRulerShown(false)
     }
   }
 
@@ -53,9 +51,9 @@ export const LedsModal = ({ show, onHide, ledsClient }) => {
           <div className="d-grid gap-2">
             <Button
               variant="primary"
-              onClick={() => setRulerState(!rulerShown)}
+              onClick={() => setRulerState(!rulerActive)}
             >
-              {rulerShown ? t("Turn off the ruler") : t("Turn on the ruler")}
+              {rulerActive ? t("Turn off the ruler") : t("Turn on the ruler")}
             </Button>
             <Button variant="primary" onClick={handleResetLeds}>
               {t("Reset")}

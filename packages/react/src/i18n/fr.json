@@ -86,5 +86,19 @@
   "by": "par",
   "less than a minute": "moins d'une minute",
   "storage place": "lieu de rangement",
-  "You are offline. Your changes have been saved locally and will be synchronized when the connection is restored.": "Vous êtes hors ligne. Vos modifications ont été enregistrées localement et seront synchronisées lors du rétablissement de la connexion."
+  "You are offline. Your changes have been saved locally and will be synchronized when the connection is restored.": "Vous êtes hors ligne. Vos modifications ont été enregistrées localement et seront synchronisées lors du rétablissement de la connexion.",
+  "Expand view": "Agrandir la vue",
+  "Hover a lit LED to preview, click to open": "Survolez une LED allumée pour prévisualiser, cliquez pour ouvrir",
+  "LED {{led}}": "LED {{led}}",
+  "Locate on virtual shelves": "Localiser sur les étagères virtuelles",
+  "No item assigned to this LED": "Aucun élément associé à cette LED",
+  "Ruler": "Réglette",
+  "Select a filter or open an item to illuminate the shelves": "Sélectionnez un filtre ou ouvrez une fiche pour illuminer les étagères",
+  "Selection": "Sélection",
+  "Shelf {{shelf}}": "Étage {{shelf}}",
+  "Virtual shelves": "Étagères virtuelles",
+  "{{count}} active LED": "{{count}} LED allumée",
+  "{{count}} active LEDs": "{{count}} LEDs allumées",
+  "{{count}} position exceeds the configured LED count ({{total}})": "{{count}} emplacement dépasse le nombre de LEDs configuré ({{total}})",
+  "{{count}} positions exceed the configured LED count ({{total}})": "{{count}} emplacements dépassent le nombre de LEDs configuré ({{total}})"
 }

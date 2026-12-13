@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from "react"
+import React, { useEffect, useRef, useMemo } from "react"
 import { useCollectionStore, normalize } from "@tropo/core"
 import { ProgressBar } from "react-bootstrap"
 import { VirtuosoGrid } from "react-virtuoso"
@@ -40,6 +40,7 @@ export const Result = ({
   setLeds,
   ledsClient,
   ledsColors,
+  shelfConfig,
   placeholder,
   currency,
   renderExtraTabs,
@@ -49,6 +50,12 @@ export const Result = ({
   const { t } = useTranslation()
   const fromRuler = useAppStore((s) => s.fromRuler)
   const setFromRuler = useAppStore((s) => s.setFromRuler)
+  const rulerActive = useAppStore((s) => s.rulerActive)
+  const setRulerActive = useAppStore((s) => s.setRulerActive)
+  const isOnline = useAppStore((s) => s.isOnline)
+  const setLedCommands = useAppStore((s) => s.setLedCommands)
+  const activeInstanceId = useAppStore((s) => s.activeWorkId)
+  const setActiveInstanceId = useAppStore((s) => s.setActiveWorkId)
   const searchStr = useAppStore((s) => s.searchStr)
   const isSyncing = useAppStore((s) => s.isSyncing)
   const progress = useAppStore((s) => s.progress)
@@ -61,12 +68,13 @@ export const Result = ({
   const setCreators = useCollectionStore((s) => s.setCreators)
   const setFormats = useCollectionStore((s) => s.setFormats)
 
-  const [activeInstanceId, setActiveInstanceId] = useState(null)
   const selected = useCollectionStore((s) => s.selected)
   const releases = useCollectionStore((s) => s.items)
   const sort = useCollectionStore((s) => s.sort)
   const turnOffLeds = useRef(false)
+  const prevRulerRef = useRef(false)
   const winWidth = useWindowWidth(0)
+  const ledsEnabled = setLeds || Boolean(shelfConfig)
 
   // Calculate dynamic responsive card width for grid layout
   const calculateCardWidth = () => {
@@ -187,7 +195,7 @@ export const Result = ({
       const matchFormat =
         sFormatsLen === 0 || selected.formats.includes(r.format)
 
-      const hasPlace = setLeds && r.place && r.place.match(/^\d+$/)
+      const hasPlace = ledsEnabled && r.place && r.place.match(/^\d+$/)
 
       // Collect available options (an option is available if the release
       // matches ALL OTHER filters)
@@ -231,7 +239,7 @@ export const Result = ({
       availableCreators: Array.from(fCreators).sort(),
       availableFormats: Array.from(fFormats).sort(),
     }
-  }, [searchStr, releases, selected, sort])
+  }, [searchStr, releases, selected, sort, ledsEnabled])
 
   const placesCategoriesStr = placesCategories.join(",")
   const placesCreatorsStr = placesCreators.join(",")
@@ -253,9 +261,15 @@ export const Result = ({
     setCreators,
   ])
 
-  // EFFECT: Handle LEDs
+  // EFFECT: Handle LEDs (hardware, ruler, and virtual shelf simulator)
   useEffect(() => {
-    if (!setLeds) return
+    if (!ledsEnabled) {
+      setLedCommands([])
+      return
+    }
+
+    const rulerChanged = rulerActive !== prevRulerRef.current
+    prevRulerRef.current = rulerActive
 
     const manageLeds = async () => {
       const hasCategories = placesCategories.length > 0
@@ -265,10 +279,9 @@ export const Result = ({
         activeInstanceId && activeWork && activeWork.place,
       )
 
+      const ledCommands = []
       if (hasCategories || hasCreators || hasModal) {
-        turnOffLeds.current = true
         let hasLit = false
-        const ledCommands = []
 
         // 1. Categories (Background / Lowest intensity)
         if (hasCategories) {
@@ -277,6 +290,7 @@ export const Result = ({
             color: ledsColors.categories,
             intensity: 0.05,
             noreset: hasLit,
+            layer: "categories",
           })
           hasLit = true
         }
@@ -288,6 +302,7 @@ export const Result = ({
             color: ledsColors.creators,
             intensity: 0.5,
             noreset: hasLit,
+            layer: "creators",
           })
           hasLit = true
         }
@@ -300,11 +315,65 @@ export const Result = ({
             intensity: 1.0,
             blink: true,
             noreset: hasLit,
+            layer: "work",
           })
           hasLit = true
         }
+      }
+
+      setLedCommands(ledCommands)
+
+      if (rulerChanged) {
+        if (rulerActive) {
+          turnOffLeds.current = false
+          if (fromRuler) {
+            setFromRuler(false)
+          }
+          if (setLeds && isOnline) {
+            try {
+              await ledsClient.setRuler({ show: true })
+            } catch {
+              // Handled by ledsClient.onError
+            }
+          }
+          return
+        }
 
         if (ledCommands.length > 0) {
+          turnOffLeds.current = true
+          if (setLeds && isOnline) {
+            try {
+              await ledsClient.setLeds(ledCommands)
+            } catch {
+              // Handled by ledsClient.onError
+            }
+          }
+        } else {
+          turnOffLeds.current = false
+          if (setLeds && isOnline) {
+            try {
+              await ledsClient.setRuler({ show: false })
+            } catch {
+              // Handled by ledsClient.onError
+            }
+          }
+        }
+        return
+      }
+
+      const hasSelection =
+        ledCommands.length > 0 ||
+        selected.categories.length > 0 ||
+        selected.creators.length > 0
+
+      if (rulerActive && hasSelection) {
+        setRulerActive(false)
+        return
+      }
+
+      if (ledCommands.length > 0) {
+        turnOffLeds.current = true
+        if (setLeds && isOnline) {
           try {
             await ledsClient.setLeds(ledCommands)
           } catch {
@@ -313,24 +382,36 @@ export const Result = ({
         }
       } else if (turnOffLeds.current) {
         turnOffLeds.current = false
-        if (!fromRuler) {
+        if (fromRuler) {
+          setFromRuler(false)
+        } else if (setLeds && isOnline) {
           try {
             await ledsClient.setLeds()
           } catch {
             // Handled by ledsClient.onError
           }
-        } else {
-          setFromRuler(false)
         }
       }
     }
 
     manageLeds()
   }, [
+    ledsEnabled,
+    setLeds,
+    isOnline,
+    ledsClient,
+    ledsColors.categories,
+    ledsColors.creators,
+    ledsColors.work,
     placesCategoriesStr,
     placesCreatorsStr,
+    selected.categories.length,
+    selected.creators.length,
+    rulerActive,
+    setRulerActive,
     fromRuler,
     setFromRuler,
+    setLedCommands,
     activeInstanceId,
     releases,
   ])
@@ -345,6 +426,7 @@ export const Result = ({
           plugin={plugin}
           placeholder={placeholder}
           currency={currency}
+          shelfConfig={shelfConfig}
           renderHeaderDetails={renderHeaderDetails}
           renderExtraRows={renderExtraRows}
           renderExtraTabs={renderExtraTabs}

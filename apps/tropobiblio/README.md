@@ -13,7 +13,7 @@
 - 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your book collection in real-time by author, genre, format/publisher, publication year, rating, or physical shelf location.
 - 🏷️ **Custom Metadata & Private Notes**: Extract custom fields from your Inventaire.io private notes: exact shelf location (`place`), purchase price (`price`), personal rating (`rating`), and custom genres (`genre`).
 - 📚 **Automatic Enrichment & Open Knowledge**: Enriches book descriptions and synopses with summaries from Wikipedia, BnF (Bibliothèque nationale de France), Open Library, and Wikidata with smart disambiguation.
-- 💡 **Physical LED Shelf Locator & Ruler**: Select a book, genres, or authors, and the corresponding slots on your shelf light up instantly via connected LED strips. Includes a dedicated physical ruler mode to illuminate whole shelves.
+- 💡 **Physical LED Shelf Locator, Ruler & Virtual Simulator**: Select a book, genres, or authors, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual bookshelf simulator (works offline and even without ESP32 hardware). Includes a synchronized ruler mode.
 - 📦 **Backup & Complete Collection Export**:
   - **Quick Export**: Exports all cached metadata and book covers into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing book details and high-resolution cover artwork.
@@ -29,6 +29,8 @@
 <img width="500" alt="Book Details" src="../../docs/biblio/img/2.png" />
 <img width="500" alt="Multi-criteria Filter" src="../../docs/biblio/img/3.png" />
 <img width="500" alt="Physical LED Locator" src="../../docs/biblio/img/4.png" />
+<img width="500" alt="Virtual Shelves Simulator" src="../../docs/biblio/img/5.png" />
+<img width="500" alt="Book Location on Virtual Shelves" src="../../docs/biblio/img/6.png" />
 
 ---
 
@@ -73,6 +75,8 @@ TropoBiblio extracts custom metadata from tags defined in your Inventaire privat
 - **`VITE_LEDS_CREATORS_COLOR`**: RGB color for authors filter layer (default: `0,0,130`).
 - **`VITE_LEDS_CATEGORIES_COLOR`**: RGB color for genres filter layer (default: `0,150,0`).
 - **`VITE_LEDS_WORK_COLOR`**: RGB color for focused book modal (default: `255,0,0`).
+- **`VITE_LEDS_SHELVES`**: Number of shelf tiers for the interactive virtual shelf simulator (optional positive integer).
+- **`VITE_LEDS_PER_SHELF`**: Number of LEDs per shelf tier for the virtual shelf simulator (optional positive integer). Setting both `VITE_LEDS_SHELVES` and `VITE_LEDS_PER_SHELF` enables the virtual simulator even when `VITE_SET_LEDS="no"` or offline.
 
 > 💡 **Hardware Setup & Wiring**:
 > To assemble, flash, and connect your physical shelf LED controller, see the [ESP32 LED Controller Firmware Guide](../../firmware/led-controller/README.md) and the [Official Wiring Diagram (SVG)](../../firmware/led-controller/wiring-diagram.svg).
