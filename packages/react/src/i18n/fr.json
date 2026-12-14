@@ -86,6 +86,7 @@
   "less than a minute": "moins d'une minute",
   "storage place": "lieu de rangement",
   "You are offline. Your changes have been saved locally and will be synchronized when the connection is restored.": "Vous êtes hors ligne. Vos modifications ont été enregistrées localement et seront synchronisées lors du rétablissement de la connexion.",
+  "Drag to resize, double-click to reset": "Glisser pour redimensionner, double-cliquer pour réinitialiser",
   "Expand view": "Agrandir la vue",
   "Hover a lit LED to preview, click to open": "Survolez une LED allumée pour prévisualiser, cliquez pour ouvrir",
   "LED {{led}}": "LED {{led}}",

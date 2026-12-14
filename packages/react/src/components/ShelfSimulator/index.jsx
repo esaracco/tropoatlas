@@ -18,6 +18,10 @@ import { ShelfBookcaseSvg, getLedAnchor } from "./ShelfBookcaseSvg"
 
 import "./ShelfSimulator.css"
 
+const MIN_PANEL_HEIGHT = 150
+const MAX_PANEL_VIEWPORT_RATIO = 0.8
+const KEYBOARD_RESIZE_STEP = 32
+
 function rgbToCss(rgbStr, fallback = "255,255,255") {
   const parsed =
     LedsClient.parseColor(rgbStr) || LedsClient.parseColor(fallback)
@@ -505,6 +509,59 @@ export const ShelfSimulator = ({
   const activeWorkId = useAppStore((s) => s.activeWorkId)
   const [pickerPlace, setPickerPlace] = useState(null)
   const [lastOpenedPlace, setLastOpenedPlace] = useState(null)
+  const [panelHeight, setPanelHeight] = useState(null)
+  const [isResizing, setIsResizing] = useState(false)
+  const panelRef = useRef(null)
+  const dragStateRef = useRef(null)
+
+  const clampPanelHeight = (height) => {
+    const maxHeight = Math.max(
+      MIN_PANEL_HEIGHT,
+      Math.round(window.innerHeight * MAX_PANEL_VIEWPORT_RATIO),
+    )
+    return Math.min(maxHeight, Math.max(MIN_PANEL_HEIGHT, Math.round(height)))
+  }
+
+  const handleResizePointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return
+    if (!panelRef.current) return
+    e.preventDefault()
+    setPickerPlace(null)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragStateRef.current = {
+      startY: e.clientY,
+      startHeight: panelRef.current.getBoundingClientRect().height,
+    }
+    setIsResizing(true)
+  }
+
+  const handleResizePointerMove = (e) => {
+    if (!dragStateRef.current) return
+    const deltaY = e.clientY - dragStateRef.current.startY
+    setPanelHeight(clampPanelHeight(dragStateRef.current.startHeight + deltaY))
+  }
+
+  const handleResizePointerEnd = () => {
+    if (!dragStateRef.current) return
+    dragStateRef.current = null
+    setIsResizing(false)
+  }
+
+  const handleResizeKeyDown = (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return
+    if (!panelRef.current) return
+    e.preventDefault()
+    setPickerPlace(null)
+    const currentHeight = panelRef.current.getBoundingClientRect().height
+    const delta =
+      e.key === "ArrowDown" ? KEYBOARD_RESIZE_STEP : -KEYBOARD_RESIZE_STEP
+    setPanelHeight(clampPanelHeight(currentHeight + delta))
+  }
+
+  const handleResizeDoubleClick = () => {
+    setPickerPlace(null)
+    setPanelHeight(null)
+  }
 
   // Dismiss any stale multi-item popover when locating an open work
   useEffect(() => {
@@ -515,11 +572,21 @@ export const ShelfSimulator = ({
 
   if (!shelfConfig) return null
 
+  const panelStyle =
+    panelHeight !== null
+      ? {
+          height: `${panelHeight}px`,
+          maxHeight: `${MAX_PANEL_VIEWPORT_RATIO * 100}vh`,
+        }
+      : undefined
+
   return (
     <>
       {showShelfSimulator && !showShelfModal && (
         <section
-          className="shelf-simulator-panel"
+          ref={panelRef}
+          className={`shelf-simulator-panel${isResizing ? " is-resizing" : ""}`}
+          style={panelStyle}
           aria-label={t("Virtual shelves")}
         >
           <ShelfSimulatorBody
@@ -532,6 +599,21 @@ export const ShelfSimulator = ({
             setPickerPlace={setPickerPlace}
             lastOpenedPlace={lastOpenedPlace}
             setLastOpenedPlace={setLastOpenedPlace}
+          />
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={t("Drag to resize, double-click to reset")}
+            title={t("Drag to resize, double-click to reset")}
+            tabIndex={0}
+            className="shelf-simulator-resize-handle"
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerEnd}
+            onPointerCancel={handleResizePointerEnd}
+            onLostPointerCapture={handleResizePointerEnd}
+            onKeyDown={handleResizeKeyDown}
+            onDoubleClick={handleResizeDoubleClick}
           />
         </section>
       )}
