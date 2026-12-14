@@ -188,7 +188,6 @@
 .shelf-bookcase-wrapper {
   position: relative;
   width: 100%;
-  max-width: 1040px;
   min-width: 520px;
   margin: 0 auto;
 }
@@ -471,10 +470,6 @@
     width: 94vw;
     max-width: 1320px;
   }
-}
-
-.shelf-simulator-modal .shelf-bookcase-wrapper {
-  max-width: 100%;
 }
 
 .shelf-simulator-modal .modal-body {

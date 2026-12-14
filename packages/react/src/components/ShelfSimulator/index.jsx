@@ -14,13 +14,18 @@ import {
   getPluginTerminology,
 } from "@tropo/core"
 import { LedsClient } from "@tropo/leds"
-import { ShelfBookcaseSvg, getLedAnchor } from "./ShelfBookcaseSvg"
+import {
+  ShelfBookcaseSvg,
+  getLedAnchor,
+  getBookcaseAspectRatio,
+} from "./ShelfBookcaseSvg"
 
 import "./ShelfSimulator.css"
 
 const MIN_PANEL_HEIGHT = 150
 const MAX_PANEL_VIEWPORT_RATIO = 0.8
 const KEYBOARD_RESIZE_STEP = 32
+const MIN_BOOKCASE_WIDTH = 520
 
 function rgbToCss(rgbStr, fallback = "255,255,255") {
   const parsed =
@@ -40,6 +45,8 @@ const ShelfSimulatorBody = ({
   setPickerPlace,
   lastOpenedPlace,
   setLastOpenedPlace,
+  panelRef = null,
+  hasCustomHeight = false,
   isModal = false,
   onCloseModal,
 }) => {
@@ -54,8 +61,64 @@ const ShelfSimulatorBody = ({
 
   const [hoveredPlace, setHoveredPlace] = useState(null)
   const [popoverCoords, setPopoverCoords] = useState(null)
+  const [bookcaseWidth, setBookcaseWidth] = useState(null)
   const stageRef = useRef(null)
   const wrapperRef = useRef(null)
+
+  const aspectRatio = getBookcaseAspectRatio(shelfConfig.shelves)
+
+  // Scale bookcase proportionally to fill available stage width and height
+  useEffect(() => {
+    if (isModal) return
+
+    const updateBookcaseWidth = () => {
+      const stageEl = stageRef.current
+      const panelEl = panelRef?.current
+      if (!stageEl || !panelEl) return
+
+      const stageStyle = window.getComputedStyle(stageEl)
+      const padX =
+        parseFloat(stageStyle.paddingLeft) + parseFloat(stageStyle.paddingRight)
+      const padY =
+        parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom)
+
+      const innerWidth = stageEl.clientWidth - padX
+      let stageHeight = stageEl.clientHeight
+
+      // In auto-height mode, use the CSS max-height budget so growth works
+      if (!hasCustomHeight) {
+        const maxPanelHeight = parseFloat(
+          window.getComputedStyle(panelEl).maxHeight,
+        )
+        if (Number.isFinite(maxPanelHeight)) {
+          const chromeHeight = panelEl.offsetHeight - stageEl.offsetHeight
+          stageHeight = Math.max(0, maxPanelHeight - chromeHeight)
+        }
+      }
+
+      const innerHeight = Math.max(0, stageHeight - padY - 1)
+      const fitWidth = Math.min(innerWidth, innerHeight * aspectRatio)
+      const nextWidth = Math.max(MIN_BOOKCASE_WIDTH, Math.floor(fitWidth))
+      setBookcaseWidth((prev) => (prev === nextWidth ? prev : nextWidth))
+    }
+
+    updateBookcaseWidth()
+
+    const stageEl = stageRef.current
+    const observer =
+      typeof ResizeObserver !== "undefined" && stageEl
+        ? new ResizeObserver(updateBookcaseWidth)
+        : null
+    if (observer && stageEl) {
+      observer.observe(stageEl)
+    }
+    window.addEventListener("resize", updateBookcaseWidth)
+
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener("resize", updateBookcaseWidth)
+    }
+  }, [isModal, panelRef, hasCustomHeight, aspectRatio])
 
   const ledState = useMemo(
     () =>
@@ -338,7 +401,15 @@ const ShelfSimulatorBody = ({
             }
           }}
         >
-          <div ref={wrapperRef} className="shelf-bookcase-wrapper">
+          <div
+            ref={wrapperRef}
+            className="shelf-bookcase-wrapper"
+            style={
+              !isModal && bookcaseWidth !== null
+                ? { width: `${bookcaseWidth}px` }
+                : undefined
+            }
+          >
             <ShelfBookcaseSvg
               shelves={shelfConfig.shelves}
               ledsPerShelf={shelfConfig.ledsPerShelf}
@@ -599,6 +670,8 @@ export const ShelfSimulator = ({
             setPickerPlace={setPickerPlace}
             lastOpenedPlace={lastOpenedPlace}
             setLastOpenedPlace={setLastOpenedPlace}
+            panelRef={panelRef}
+            hasCustomHeight={panelHeight !== null}
           />
           <div
             role="separator"

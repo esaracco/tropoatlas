@@ -16,6 +16,12 @@ const BOARD_H = 12
 const SHELF_STEP = CAVITY_H + LED_STRIP_H + BOARD_H
 const BOTTOM_PAD = 8
 
+// Compute natural aspect ratio (width / height) of the bookcase SVG
+export function getBookcaseAspectRatio(shelves) {
+  const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
+  return VIEW_WIDTH / totalHeight
+}
+
 // Compute percentage anchor coordinates for a LED inside the SVG viewBox
 export function getLedAnchor({ shelfIndex, ledIndex, shelves, ledsPerShelf }) {
   const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
