@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faLayerGroup,
-  faRulerHorizontal,
   faExpand,
   faTimes,
 } from "@fortawesome/free-solid-svg-icons"
@@ -43,16 +42,11 @@ const ShelfSimulatorBody = ({
   const { t } = useTranslation()
   const terminology = getPluginTerminology(plugin)
   const ledCommands = useAppStore((s) => s.ledCommands)
-  const setFromRuler = useAppStore((s) => s.setFromRuler)
-  const rulerActive = useAppStore((s) => s.rulerActive)
-  const setRulerActive = useAppStore((s) => s.setRulerActive)
   const activeWorkId = useAppStore((s) => s.activeWorkId)
   const setActiveWorkId = useAppStore((s) => s.setActiveWorkId)
   const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
   const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
   const items = useCollectionStore((s) => s.items)
-  const selected = useCollectionStore((s) => s.selected)
-  const clearFilters = useCollectionStore((s) => s.clearFilters)
 
   const [hoveredPlace, setHoveredPlace] = useState(null)
   const [popoverCoords, setPopoverCoords] = useState(null)
@@ -232,18 +226,6 @@ const ShelfSimulatorBody = ({
     }
   }
 
-  const handleToggleRuler = () => {
-    const nextState = !rulerActive
-    if (nextState && (selected.categories.length || selected.creators.length)) {
-      setFromRuler(true)
-      clearFilters()
-    }
-    if (nextState) {
-      setPickerPlace(null)
-    }
-    setRulerActive(nextState)
-  }
-
   const activeCount = ledState.activeLeds.length
   const activeCountLabel =
     activeCount === 1
@@ -315,43 +297,28 @@ const ShelfSimulatorBody = ({
           </span>
         </div>
 
-        <div className="shelf-simulator-actions">
-          <button
-            type="button"
-            className={`shelf-action-btn ${rulerActive ? "active" : ""}`}
-            onClick={handleToggleRuler}
-            title={
-              rulerActive ? t("Turn off the ruler") : t("Turn on the ruler")
-            }
-            aria-pressed={rulerActive}
-          >
-            <FontAwesomeIcon icon={faRulerHorizontal} />
-            <span>{t("Ruler")}</span>
-          </button>
-
-          {!isModal && (
-            <>
-              <button
-                type="button"
-                className="shelf-action-btn"
-                onClick={() => setShowShelfModal(true)}
-                title={t("Expand view")}
-                aria-label={t("Expand view")}
-              >
-                <FontAwesomeIcon icon={faExpand} />
-              </button>
-              <button
-                type="button"
-                className="shelf-action-btn"
-                onClick={() => setShowShelfSimulator(false)}
-                title={t("Close")}
-                aria-label={t("Close")}
-              >
-                <FontAwesomeIcon icon={faTimes} />
-              </button>
-            </>
-          )}
-        </div>
+        {!isModal && (
+          <div className="shelf-simulator-actions">
+            <button
+              type="button"
+              className="shelf-action-btn"
+              onClick={() => setShowShelfModal(true)}
+              title={t("Expand view")}
+              aria-label={t("Expand view")}
+            >
+              <FontAwesomeIcon icon={faExpand} />
+            </button>
+            <button
+              type="button"
+              className="shelf-action-btn"
+              onClick={() => setShowShelfSimulator(false)}
+              title={t("Close")}
+              aria-label={t("Close")}
+            >
+              <FontAwesomeIcon icon={faTimes} />
+            </button>
+          </div>
+        )}
       </div>
 
       <div
@@ -373,7 +340,6 @@ const ShelfSimulatorBody = ({
               ledsPerShelf={shelfConfig.ledsPerShelf}
               mediaType={mediaType}
               activeLeds={ledState.activeLeds}
-              rulerActive={rulerActive}
               inspectedPlace={pickerPlace ?? inspectedPlace}
               onHoverPlace={setHoveredPlace}
               onSelectPlace={handleSelectPlace}

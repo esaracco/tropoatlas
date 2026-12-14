@@ -197,26 +197,6 @@ void onServerEventPing() {
   server.send(200, "application/json", "{\"status\":\"ok\"}");
 }
 
-void onServerEventRuler() {
-  ledWatchdogClear();
-  if (server.hasArg("reset") && server.arg("reset") == "1") {
-    clearAllLeds(true);
-    ledPingWatchdogClear();
-  } else {
-    clearAllLeds(false);
-    for (uint8_t strip = 0; strip < NUM_STRIPS; strip++) {
-      for (int i = 1; i <= NUM_LEDS; i++) {
-        if (i % 10 == 0)
-          leds[strip][i - 1] = CRGB::Blue;
-        else if (i % 5 == 0)
-          leds[strip][i - 1] = CRGB::White;
-      }
-    }
-    FastLED.show();
-  }
-  server.send(200, "application/json", "{\"status\":\"ok\"}");
-}
-
 /* ===================== SETUP / LOOP ===================== */
 
 void setup() {
@@ -232,7 +212,6 @@ void setup() {
 
   server.on("/ping", HTTP_GET, onServerEventPing);
   server.on("/leds", HTTP_POST, onServerEventLeds);
-  server.on("/ruler", HTTP_GET, onServerEventRuler);
   server.begin();
 
   runAnimation();

@@ -13,7 +13,7 @@
 - 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your book collection in real-time by author, genre, format/publisher, publication year, rating, or physical shelf location.
 - 🏷️ **Custom Metadata & Private Notes**: Extract custom fields from your Inventaire.io private notes: exact shelf location (`place`), purchase price (`price`), personal rating (`rating`), and custom genres (`genre`).
 - 📚 **Automatic Enrichment & Open Knowledge**: Enriches book descriptions and synopses with summaries from Wikipedia, BnF (Bibliothèque nationale de France), Open Library, and Wikidata with smart disambiguation.
-- 💡 **Physical LED Shelf Locator, Ruler & Virtual Simulator**: Select a book, genres, or authors, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual bookshelf simulator (works offline and even without ESP32 hardware). Includes a synchronized ruler mode.
+- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Select a book, genres, or authors, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual bookshelf simulator (works offline and even without ESP32 hardware).
 - 📦 **Backup & Complete Collection Export**:
   - **Quick Export**: Exports all cached metadata and book covers into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing book details and high-resolution cover artwork.
@@ -181,7 +181,7 @@ _(Generates static assets in `apps/tropobiblio/build`, along with `.htaccess` an
     </Location>
 
     # (Optional) LED Server Proxy
-    <LocationMatch "^/api/(leds|ping|ruler)">
+    <LocationMatch "^/api/(leds|ping)">
         ProxyPassMatch http://192.168.1.1/$1
         ProxyPassReverse http://192.168.1.1/
     </LocationMatch>

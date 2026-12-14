@@ -19,8 +19,6 @@ import { getPluginTerminology } from "@tropo/core"
 // COMPONENT Header
 export const Header = ({
   plugin,
-  setLeds,
-  ledsClient,
   shelfConfig,
   showFormats = false,
   appName,
@@ -266,8 +264,6 @@ export const Header = ({
               </Button>
               <OptionsMenu
                 plugin={plugin}
-                setLeds={setLeds}
-                ledsClient={ledsClient}
                 shelfConfig={shelfConfig}
                 appName={appName}
               />

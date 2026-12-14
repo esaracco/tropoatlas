@@ -14,7 +14,7 @@ _TropoAudio is the direct successor to the original [TropoDisc repository](https
 
 - 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your collection in real-time by artist, style/category, media format, year, rating, or physical shelf location.
 - 🏷️ **Custom Metadata**: Enrich album entries with custom fields: exact shelf position, purchase price, and custom styles.
-- 💡 **Physical LED Shelf Locator, Ruler & Virtual Simulator**: Select an album, styles, or artists, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual vinyl shelf simulator (works offline and even without ESP32 hardware). Includes a synchronized ruler mode.
+- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Select an album, styles, or artists, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual vinyl shelf simulator (works offline and even without ESP32 hardware).
 - 📦 **Backup & Complete Collection Export**:
   - **Quick Export**: Exports all cached metadata and album covers into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing album details and high-resolution cover artwork.
@@ -171,7 +171,7 @@ _(Generates static assets in `apps/tropoaudio/build`, along with `.htaccess` and
     </Location>
 
     # (Optional) LED Server Proxy
-    <LocationMatch "^/api/(leds|ping|ruler)">
+    <LocationMatch "^/api/(leds|ping)">
         ProxyPassMatch http://192.168.1.1/$1
         ProxyPassReverse http://192.168.1.1/
     </LocationMatch>

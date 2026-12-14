@@ -12,7 +12,7 @@
 
 - 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your film collection in real-time by title, people (directors and actors), genres, release year, rating, or date added.
 - 🏷️ **Custom Metadata**: Enrich movie entries with custom fields saved directly into your TMDB list item comments: exact shelf location (`place`), purchase price (`price`), and personal rating (`rating`).
-- 💡 **Physical LED Shelf Locator, Ruler & Virtual Simulator**: Select a movie, genres, directors, or cast members, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual DVD/Blu-ray shelf simulator (works offline and even without ESP32 hardware). Includes a synchronized ruler mode.
+- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Select a movie, genres, directors, or cast members, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual DVD/Blu-ray shelf simulator (works offline and even without ESP32 hardware).
 - 🎬 **TMDB Synchronization & Rich Metadata**:
   - Connects to personal or public lists from The Movie Database using list ID or URL slugs.
   - Automatically fetches movie posters, backdrops, runtime, overview/synopsis, director, and leading cast.
@@ -193,7 +193,7 @@ _(This generates optimized static files in `apps/tropocine/build/`, along with `
     </Location>
 
     # (Optional) LED Server Proxy
-    <LocationMatch "^/api/(leds|ping|ruler)">
+    <LocationMatch "^/api/(leds|ping)">
         ProxyPassMatch http://192.168.1.1/$1
         ProxyPassReverse http://192.168.1.1/
     </LocationMatch>

@@ -48,10 +48,6 @@ export const Result = ({
   renderExtraRows,
 }) => {
   const { t } = useTranslation()
-  const fromRuler = useAppStore((s) => s.fromRuler)
-  const setFromRuler = useAppStore((s) => s.setFromRuler)
-  const rulerActive = useAppStore((s) => s.rulerActive)
-  const setRulerActive = useAppStore((s) => s.setRulerActive)
   const isOnline = useAppStore((s) => s.isOnline)
   const setLedCommands = useAppStore((s) => s.setLedCommands)
   const activeInstanceId = useAppStore((s) => s.activeWorkId)
@@ -72,7 +68,6 @@ export const Result = ({
   const releases = useCollectionStore((s) => s.items)
   const sort = useCollectionStore((s) => s.sort)
   const turnOffLeds = useRef(false)
-  const prevRulerRef = useRef(false)
   const winWidth = useWindowWidth(0)
   const ledsEnabled = setLeds || Boolean(shelfConfig)
 
@@ -261,15 +256,12 @@ export const Result = ({
     setCreators,
   ])
 
-  // EFFECT: Handle LEDs (hardware, ruler, and virtual shelf simulator)
+  // EFFECT: Handle LEDs (hardware and virtual shelf simulator)
   useEffect(() => {
     if (!ledsEnabled) {
       setLedCommands([])
       return
     }
-
-    const rulerChanged = rulerActive !== prevRulerRef.current
-    prevRulerRef.current = rulerActive
 
     const manageLeds = async () => {
       const hasCategories = placesCategories.length > 0
@@ -323,54 +315,6 @@ export const Result = ({
 
       setLedCommands(ledCommands)
 
-      if (rulerChanged) {
-        if (rulerActive) {
-          turnOffLeds.current = false
-          if (fromRuler) {
-            setFromRuler(false)
-          }
-          if (setLeds && isOnline) {
-            try {
-              await ledsClient.setRuler({ show: true })
-            } catch {
-              // Handled by ledsClient.onError
-            }
-          }
-          return
-        }
-
-        if (ledCommands.length > 0) {
-          turnOffLeds.current = true
-          if (setLeds && isOnline) {
-            try {
-              await ledsClient.setLeds(ledCommands)
-            } catch {
-              // Handled by ledsClient.onError
-            }
-          }
-        } else {
-          turnOffLeds.current = false
-          if (setLeds && isOnline) {
-            try {
-              await ledsClient.setRuler({ show: false })
-            } catch {
-              // Handled by ledsClient.onError
-            }
-          }
-        }
-        return
-      }
-
-      const hasSelection =
-        ledCommands.length > 0 ||
-        selected.categories.length > 0 ||
-        selected.creators.length > 0
-
-      if (rulerActive && hasSelection) {
-        setRulerActive(false)
-        return
-      }
-
       if (ledCommands.length > 0) {
         turnOffLeds.current = true
         if (setLeds && isOnline) {
@@ -382,9 +326,7 @@ export const Result = ({
         }
       } else if (turnOffLeds.current) {
         turnOffLeds.current = false
-        if (fromRuler) {
-          setFromRuler(false)
-        } else if (setLeds && isOnline) {
+        if (setLeds && isOnline) {
           try {
             await ledsClient.setLeds()
           } catch {
@@ -405,12 +347,6 @@ export const Result = ({
     ledsColors.work,
     placesCategoriesStr,
     placesCreatorsStr,
-    selected.categories.length,
-    selected.creators.length,
-    rulerActive,
-    setRulerActive,
-    fromRuler,
-    setFromRuler,
     setLedCommands,
     activeInstanceId,
     releases,

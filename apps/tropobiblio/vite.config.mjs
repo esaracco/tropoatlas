@@ -85,11 +85,6 @@ export default defineConfig(({ mode }) => {
       changeOrigin: true,
       rewrite: (path) => path.replace(/^\/api\/ping/, "/ping"),
     }
-    proxy["/api/ruler"] = {
-      target: ledTarget,
-      changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/api\/ruler/, "/ruler"),
-    }
   }
 
   // Image proxy middleware to bypass CORS for client-side export

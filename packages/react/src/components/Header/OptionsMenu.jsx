@@ -5,7 +5,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faCog,
   faSync,
-  faLightbulb,
   faLayerGroup,
   faPalette,
   faInfoCircle,
@@ -20,15 +19,8 @@ import { useAppStore, syncCollection, getPluginTerminology } from "@tropo/core"
 import { toast } from "react-toastify"
 import { ExportBackupModal } from "./ExportBackupModal"
 import { ImportBackupModal } from "./ImportBackupModal"
-import { LedsModal } from "./LedsModal"
 
-export const OptionsMenu = ({
-  plugin,
-  setLeds,
-  ledsClient,
-  shelfConfig,
-  appName,
-}) => {
+export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
   const { t } = useTranslation()
   const terminology = getPluginTerminology(plugin)
   const isOnline = useAppStore((s) => s.isOnline)
@@ -41,7 +33,6 @@ export const OptionsMenu = ({
   const [showSyncModal, setShowSyncModal] = useState(false)
   const [showExportModal, setShowExportModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
-  const [showLedsModal, setShowLedsModal] = useState(false)
   const [forceRefresh, setForceRefresh] = useState(false)
 
   // Sync handler
@@ -126,14 +117,6 @@ export const OptionsMenu = ({
         setIsBusy={setIsBackupBusy}
       />
 
-      {setLeds && isOnline && (
-        <LedsModal
-          show={showLedsModal}
-          onHide={() => setShowLedsModal(false)}
-          ledsClient={ledsClient}
-        />
-      )}
-
       <Dropdown align="end" className="options-menu-dropdown me-1">
         <Dropdown.Toggle
           variant="secondary"
@@ -157,19 +140,6 @@ export const OptionsMenu = ({
                 spin={isSyncing}
               />
               <span>{t("Sync collection")}</span>
-            </Dropdown.Item>
-          )}
-
-          {setLeds && isOnline && (
-            <Dropdown.Item
-              onClick={() => setShowLedsModal(true)}
-              className="d-flex align-items-center gap-2 py-2"
-            >
-              <FontAwesomeIcon
-                icon={faLightbulb}
-                className="options-menu-icon"
-              />
-              <span>{t("Leds control")}</span>
             </Dropdown.Item>
           )}
 

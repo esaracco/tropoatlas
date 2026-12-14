@@ -70,9 +70,7 @@ const bgSyncStrategy = new NetworkOnly({
 })
 
 const isProviderMutation = ({ url }) =>
-  url.pathname.startsWith("/api/") &&
-  !url.pathname.startsWith("/api/leds") &&
-  !url.pathname.startsWith("/api/ruler")
+  url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/leds")
 
 registerRoute(isProviderMutation, bgSyncStrategy, "POST")
 registerRoute(isProviderMutation, bgSyncStrategy, "PUT")

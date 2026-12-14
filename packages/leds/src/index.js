@@ -273,22 +273,6 @@ export class LedsClient {
     return response
   }
 
-  async setRuler(props = {}) {
-    const { show = true } = props
-    const params = new URLSearchParams({ reset: Number(!show) })
-    const response = await this.#request(
-      `${this.apiBase}/ruler?${params.toString()}`,
-    )
-
-    if (show) {
-      this.startHeartbeat()
-    } else {
-      this.stopHeartbeat()
-    }
-
-    return response
-  }
-
   async ping() {
     try {
       const response = await fetch(`${this.apiBase}/ping`, { method: "GET" })

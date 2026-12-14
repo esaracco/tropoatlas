@@ -129,26 +129,6 @@ data=[]
 
 ---
 
-## Reset LEDs
-
-```
-GET /ruler
-```
-
-### Parameters
-
-| Parameter | Required | Description                 |
-| --------- | -------- | --------------------------- |
-| `reset`   | No       | If set, turns all LEDs off. |
-
-### Example
-
-```
-GET /ruler?reset=1
-```
-
----
-
 ## Example workflow
 
 ```

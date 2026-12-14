@@ -70,12 +70,6 @@ function getScreenOpacity(intensity) {
   return 0.42 + 0.58 * Math.pow(clamped, 0.55)
 }
 
-function getRulerLabelStep(ledsPerShelf) {
-  if (ledsPerShelf <= 60) return 10
-  if (ledsPerShelf <= 220) return 20
-  return 50
-}
-
 function renderMediaItem(item, cavityBottom, idx) {
   const y = cavityBottom - item.height
   const cx = item.x + item.width / 2
@@ -233,7 +227,6 @@ export const ShelfBookcaseSvg = ({
   ledsPerShelf,
   mediaType = "vinyl",
   activeLeds = [],
-  rulerActive = false,
   inspectedPlace = null,
   onHoverPlace,
   onSelectPlace,
@@ -283,31 +276,6 @@ export const ShelfBookcaseSvg = ({
     () => activeLedsByShelf.map((leds) => buildShelfBatches(leds)),
     [activeLedsByShelf],
   )
-
-  // Compute ruler marks matching ESP32 firmware (every 5 white, every 10 blue)
-  const rulerMarks = useMemo(() => {
-    if (!rulerActive) return []
-    const labelStep = getRulerLabelStep(ledsPerShelf)
-    const marks = []
-    for (let i = 1; i <= ledsPerShelf; i++) {
-      if (i % 10 === 0) {
-        marks.push({
-          index: i - 1,
-          pos: i,
-          isMajor: true,
-          showLabel: i % labelStep === 0,
-        })
-      } else if (i % 5 === 0) {
-        marks.push({
-          index: i - 1,
-          pos: i,
-          isMajor: false,
-          showLabel: false,
-        })
-      }
-    }
-    return marks
-  }, [rulerActive, ledsPerShelf])
 
   const getLedX = (ledIndex) =>
     INNER_X + ((ledIndex + 0.5) / ledsPerShelf) * INNER_W
@@ -472,22 +440,6 @@ export const ShelfBookcaseSvg = ({
               strokeWidth={1}
             />
 
-            {/* Ruler LED markers (every 5 white, every 10 blue) */}
-            {rulerMarks.map((mark) => {
-              const x = getLedX(mark.index)
-              return (
-                <circle
-                  key={`ruler-${mark.pos}`}
-                  cx={x}
-                  cy={stripMidY}
-                  r={mark.isMajor ? 2.1 : 1.4}
-                  fill={mark.isMajor ? "#3b82f6" : "#e2e8f0"}
-                  fillOpacity={mark.isMajor ? 0.9 : 0.65}
-                  style={{ pointerEvents: "none" }}
-                />
-              )
-            })}
-
             {/* Shelf board below LED strip */}
             <rect
               x={INNER_X}
@@ -510,28 +462,13 @@ export const ShelfBookcaseSvg = ({
               <text x={INNER_X + 4} y={boardTop + 9} textAnchor="start">
                 1
               </text>
-              {rulerActive ? (
-                rulerMarks
-                  .filter((m) => m.showLabel && m.pos < ledsPerShelf - 4)
-                  .map((m) => (
-                    <text
-                      key={`lbl-${m.pos}`}
-                      x={getLedX(m.index)}
-                      y={boardTop + 9}
-                      textAnchor="middle"
-                    >
-                      {m.pos}
-                    </text>
-                  ))
-              ) : (
-                <text
-                  x={INNER_X + INNER_W / 2}
-                  y={boardTop + 9}
-                  textAnchor="middle"
-                >
-                  {Math.ceil(ledsPerShelf / 2)}
-                </text>
-              )}
+              <text
+                x={INNER_X + INNER_W / 2}
+                y={boardTop + 9}
+                textAnchor="middle"
+              >
+                {Math.ceil(ledsPerShelf / 2)}
+              </text>
               <text x={INNER_X + INNER_W - 4} y={boardTop + 9} textAnchor="end">
                 {ledsPerShelf}
               </text>

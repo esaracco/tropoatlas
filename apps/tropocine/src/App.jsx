@@ -81,8 +81,6 @@ const App = () => {
       <Header
         plugin={plugin}
         appName={Settings.appName}
-        setLeds={Settings.setLeds}
-        ledsClient={ledsClient}
         shelfConfig={Settings.ledsShelfConfig}
         showFormats={false}
       />

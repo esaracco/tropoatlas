@@ -31,10 +31,6 @@ export default defineConfig(({ mode }) => {
       ...ledProxyOptions,
       rewrite: (path) => path.replace(/^\/api\/ping/, "/ping"),
     }
-    proxy["/api/ruler"] = {
-      ...ledProxyOptions,
-      rewrite: (path) => path.replace(/^\/api\/ruler/, "/ruler"),
-    }
   }
 
   // Proxy for TMDB images (declared first to avoid prefix collision)

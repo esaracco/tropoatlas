@@ -34,8 +34,6 @@ export const useAppStore = create((set) => ({
   loading: false,
   isSyncing: false,
   searchStr: "",
-  fromRuler: false,
-  rulerActive: false,
   progress: 0,
   displayCount: 0,
   showAbout: false,
@@ -48,18 +46,12 @@ export const useAppStore = create((set) => ({
   setLoading: (loading) => set({ loading }),
   setIsSyncing: (isSyncing) => set({ isSyncing }),
   setSearchStr: (searchStr) => set({ searchStr }),
-  setFromRuler: (fromRuler) => set({ fromRuler }),
-  setRulerActive: (rulerActive) => set({ rulerActive }),
   setProgress: (progress) => set({ progress }),
   setDisplayCount: (displayCount) => set({ displayCount }),
   setShowAbout: (showAbout) => set({ showAbout }),
   setActiveWorkId: (activeWorkId) => set({ activeWorkId }),
   setLedCommands: (ledCommands) => set({ ledCommands }),
-  setShowShelfSimulator: (showShelfSimulator) =>
-    set((state) => ({
-      showShelfSimulator,
-      rulerActive: showShelfSimulator ? state.rulerActive : false,
-    })),
+  setShowShelfSimulator: (showShelfSimulator) => set({ showShelfSimulator }),
   setShowShelfModal: (showShelfModal) => set({ showShelfModal }),
 }))
 

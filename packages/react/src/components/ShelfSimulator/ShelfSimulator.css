@@ -127,12 +127,6 @@
   border-color: var(--tropo-accent);
 }
 
-.shelf-action-btn.active {
-  background: var(--tropo-accent-subtle);
-  color: var(--tropo-text);
-  border-color: var(--tropo-accent);
-}
-
 /* Scrollable SVG stage */
 .shelf-simulator-workspace {
   display: flex;
