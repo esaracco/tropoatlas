@@ -28,6 +28,11 @@ const GridList = React.forwardRef(({ style, ...props }, ref) => (
 ))
 GridList.displayName = "GridList"
 
+const MIN_TARGET_CARD_WIDTH = 120
+const MAX_TARGET_CARD_WIDTH = 170
+const MIN_VIEWPORT_WIDTH = 360
+const MAX_VIEWPORT_WIDTH = 1400
+
 const GRID_COMPONENTS = {
   Header: () => <div style={{ height: "8px", width: "100%" }} />,
   Footer: () => <div style={{ height: "8px", width: "100%" }} />,
@@ -70,15 +75,6 @@ export const Result = ({
   const turnOffLeds = useRef(false)
   const winWidth = useWindowWidth(0)
   const ledsEnabled = setLeds || Boolean(shelfConfig)
-
-  // Calculate dynamic responsive card width for grid layout
-  const calculateCardWidth = () => {
-    const thresholds = [300, 400, 600, 800, 1000, 1200]
-    const index = thresholds.findIndex((t) => winWidth < t)
-    const itemsByCol = index === -1 ? 8 : index + 2
-
-    return (winWidth - scrollbarWidth - 1) / itemsByCol
-  }
 
   // MEMOIZED FILTERING
   const {
@@ -352,7 +348,21 @@ export const Result = ({
     releases,
   ])
 
-  const cardWidth = calculateCardWidth()
+  // Interpolate target card width between narrow and wide viewports
+  const availableWidth = winWidth - scrollbarWidth - 1
+  const ratio = Math.min(
+    1,
+    Math.max(
+      0,
+      (availableWidth - MIN_VIEWPORT_WIDTH) /
+        (MAX_VIEWPORT_WIDTH - MIN_VIEWPORT_WIDTH),
+    ),
+  )
+  const targetCardWidth =
+    MIN_TARGET_CARD_WIDTH +
+    ratio * (MAX_TARGET_CARD_WIDTH - MIN_TARGET_CARD_WIDTH)
+  const itemsPerRow = Math.max(2, Math.round(availableWidth / targetCardWidth))
+  const cardWidth = availableWidth / itemsPerRow
 
   // RENDER
   return (
