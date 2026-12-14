@@ -194,20 +194,31 @@ export default defineConfig(({ mode }) => {
           manualChunks(id) {
             if (id.includes("node_modules")) {
               if (
-                id.includes("react/") ||
-                id.includes("react-dom/") ||
-                id.includes("scheduler/") ||
-                id.includes("prop-types/")
+                id.includes("react-bootstrap") ||
+                id.includes("bootstrap") ||
+                id.includes("@popperjs")
               ) {
-                return "react-core"
-              }
-              if (id.includes("react-bootstrap") || id.includes("bootstrap")) {
                 return "vendor-bootstrap"
               }
               if (id.includes("@fortawesome")) {
                 return "vendor-icons"
               }
-              return "vendor-others"
+              if (id.includes("react-virtuoso")) {
+                return "vendor-virtuoso"
+              }
+              if (id.includes("react-image-gallery")) {
+                return "vendor-gallery"
+              }
+              if (id.includes("i18next") || id.includes("react-i18next")) {
+                return "vendor-i18n"
+              }
+              if (
+                id.includes("react") ||
+                id.includes("react-dom") ||
+                id.includes("scheduler")
+              ) {
+                return "vendor-react"
+              }
             }
           },
         },
