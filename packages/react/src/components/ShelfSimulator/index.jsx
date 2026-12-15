@@ -71,6 +71,7 @@ const ShelfSimulatorBody = ({
     shelfConfig.shelves,
     shelfConfig.ledsPerShelf,
     mediaType,
+    shelfConfig.ledsPerMeter,
   )
 
   // Scale bookcase proportionally to fill available stage width and height
@@ -212,9 +213,16 @@ const ShelfSimulatorBody = ({
             shelves: shelfConfig.shelves,
             ledsPerShelf: shelfConfig.ledsPerShelf,
             mediaType,
+            ledsPerMeter: shelfConfig.ledsPerMeter,
           })
         : null,
-    [pickerLed, shelfConfig.shelves, shelfConfig.ledsPerShelf, mediaType],
+    [
+      pickerLed,
+      shelfConfig.shelves,
+      shelfConfig.ledsPerShelf,
+      shelfConfig.ledsPerMeter,
+      mediaType,
+    ],
   )
 
   // Compute viewport-fixed coordinates so stage overflow never clips popover
@@ -420,6 +428,8 @@ const ShelfSimulatorBody = ({
             <ShelfBookcaseSvg
               shelves={shelfConfig.shelves}
               ledsPerShelf={shelfConfig.ledsPerShelf}
+              compartments={shelfConfig.compartments}
+              ledsPerMeter={shelfConfig.ledsPerMeter}
               mediaType={mediaType}
               activeLeds={ledState.activeLeds}
               inspectedPlace={pickerPlace ?? inspectedPlace}

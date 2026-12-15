@@ -6,6 +6,8 @@ export class LedsClient {
     "Must be a valid RGB format (e.g. 255,0,0) and not 0,0,0",
   )
 
+  static DEFAULT_LEDS_PER_METER = 144
+
   static parsePositiveInt(val) {
     if (val === undefined || val === null) return null
     const str = String(val).trim()
@@ -13,11 +15,20 @@ export class LedsClient {
     return Number.parseInt(str, 10)
   }
 
-  static parseShelfConfig(shelvesVal, ledsPerShelfVal) {
+  static parseShelfConfig(
+    shelvesVal,
+    ledsPerShelfVal,
+    compartmentsVal,
+    ledsPerMeterVal,
+  ) {
     const shelves = LedsClient.parsePositiveInt(shelvesVal)
     const ledsPerShelf = LedsClient.parsePositiveInt(ledsPerShelfVal)
     if (!shelves || !ledsPerShelf) return null
-    return { shelves, ledsPerShelf }
+    const compartments = LedsClient.parsePositiveInt(compartmentsVal) || 1
+    const ledsPerMeter =
+      LedsClient.parsePositiveInt(ledsPerMeterVal) ||
+      LedsClient.DEFAULT_LEDS_PER_METER
+    return { shelves, ledsPerShelf, compartments, ledsPerMeter }
   }
 
   static parseColor(val) {
@@ -140,10 +151,16 @@ export class LedsClient {
 
     const shelvesVal = env.VITE_LEDS_SHELVES
     const ledsPerShelfVal = env.VITE_LEDS_PER_SHELF
+    const compartmentsVal = env.VITE_LEDS_SHELF_COMPARTMENTS
+    const ledsPerMeterVal = env.VITE_LEDS_PER_METER
     const hasShelves =
       shelvesVal !== undefined && String(shelvesVal).trim() !== ""
     const hasLedsPerShelf =
       ledsPerShelfVal !== undefined && String(ledsPerShelfVal).trim() !== ""
+    const hasCompartments =
+      compartmentsVal !== undefined && String(compartmentsVal).trim() !== ""
+    const hasLedsPerMeter =
+      ledsPerMeterVal !== undefined && String(ledsPerMeterVal).trim() !== ""
 
     if (hasShelves && !hasLedsPerShelf) {
       onConfigError(t("The {{field}} environment variable is required!"), {
@@ -166,6 +183,18 @@ export class LedsClient {
     if (hasLedsPerShelf && !LedsClient.parsePositiveInt(ledsPerShelfVal)) {
       onConfigError(t("The {{field}} environment variable is invalid!"), {
         field: "VITE_LEDS_PER_SHELF",
+      })
+    }
+
+    if (hasCompartments && !LedsClient.parsePositiveInt(compartmentsVal)) {
+      onConfigError(t("The {{field}} environment variable is invalid!"), {
+        field: "VITE_LEDS_SHELF_COMPARTMENTS",
+      })
+    }
+
+    if (hasLedsPerMeter && !LedsClient.parsePositiveInt(ledsPerMeterVal)) {
+      onConfigError(t("The {{field}} environment variable is invalid!"), {
+        field: "VITE_LEDS_PER_METER",
       })
     }
 

@@ -13,6 +13,8 @@ When LEDs are enabled (`VITE_SET_LEDS=yes`) in an application, the following env
 - `VITE_LEDS_WORK_COLOR`: RGB color for the active item modal highlight (e.g. `255,0,0`).
 - `VITE_LEDS_SHELVES`: Number of shelf tiers for the virtual shelf simulator (optional, positive integer).
 - `VITE_LEDS_PER_SHELF`: Number of LEDs per shelf tier for the virtual shelf simulator (optional, positive integer).
+- `VITE_LEDS_SHELF_COMPARTMENTS`: Number of compartments per shelf tier for the virtual shelf simulator (optional, positive integer, default `1`).
+- `VITE_LEDS_PER_METER`: Physical LED strip density in LEDs per meter for the virtual shelf simulator (optional, positive integer, default `144`).
 
 ## Usage
 

@@ -3,13 +3,11 @@ import { useTranslation } from "react-i18next"
 import { generateShelfItems } from "./shelfMedia"
 
 // Physical strip-first geometry (1 SVG unit = 1 mm)
-// WS2812B 5050: 5x5mm housing, 3mm round diode, tight 1.2mm interstice
+// WS2812B 5050: 5x5mm housing, 3mm round diode, 10mm PCB strip
+const DEFAULT_LEDS_PER_METER = 144
 const LED_PACKAGE_MM = 5
-const LED_GAP_MM = 1.2
-const LED_PITCH_MM = LED_PACKAGE_MM + LED_GAP_MM
-const LED_PACKAGE_HALF = LED_PACKAGE_MM / 2
 const LED_PACKAGE_RX = 0.7
-const LED_EMITTER_RADIUS = 1.5
+const LED_EMITTER_RATIO = 3 / 5
 const STRIP_H = 10
 
 // Cabinet structure derived around the LED strips (mm)
@@ -19,11 +17,12 @@ const SIDE_WALL = 18
 const INNER_X = CABINET_X + SIDE_WALL
 const TOP_BOARD_H = 18
 const BOARD_H = 18
+const DIVIDER_W = 15
 const BOTTOM_PAD = 12
 
 // Real-world shelf cavity heights per media type (mm)
 const CAVITY_HEIGHT_MM = {
-  vinyl: 330,
+  vinyl: 335,
   dvd: 215,
   book: 250,
 }
@@ -31,15 +30,29 @@ const CAVITY_HEIGHT_MM = {
 const getCavityHeight = (mediaType) =>
   CAVITY_HEIGHT_MM[mediaType] || CAVITY_HEIGHT_MM.vinyl
 
-// Compute cabinet viewBox dimensions from strip counts and media height
-const getCabinetGeometry = (shelves, ledsPerShelf, mediaType = "vinyl") => {
+// Compute cabinet viewBox dimensions from strip counts, density, and media
+const getCabinetGeometry = (
+  shelves,
+  ledsPerShelf,
+  mediaType = "vinyl",
+  ledsPerMeter = DEFAULT_LEDS_PER_METER,
+) => {
+  const ledPitch = 1000 / ledsPerMeter
   const cavityH = getCavityHeight(mediaType)
   const shelfStep = cavityH + BOARD_H
-  const innerW = ledsPerShelf * LED_PITCH_MM
+  const innerW = ledsPerShelf * ledPitch
   const cabinetW = innerW + SIDE_WALL * 2
   const viewWidth = CABINET_X + cabinetW + CABINET_RIGHT_PAD
   const totalHeight = TOP_BOARD_H + shelves * shelfStep + BOTTOM_PAD
-  return { cavityH, shelfStep, innerW, cabinetW, viewWidth, totalHeight }
+  return {
+    ledPitch,
+    cavityH,
+    shelfStep,
+    innerW,
+    cabinetW,
+    viewWidth,
+    totalHeight,
+  }
 }
 
 // Compute natural aspect ratio (width / height) of the bookcase SVG
@@ -47,11 +60,13 @@ export const getBookcaseAspectRatio = (
   shelves,
   ledsPerShelf,
   mediaType = "vinyl",
+  ledsPerMeter = DEFAULT_LEDS_PER_METER,
 ) => {
   const { viewWidth, totalHeight } = getCabinetGeometry(
     shelves,
     ledsPerShelf,
     mediaType,
+    ledsPerMeter,
   )
   return viewWidth / totalHeight
 }
@@ -63,13 +78,11 @@ export const getLedAnchor = ({
   shelves,
   ledsPerShelf,
   mediaType = "vinyl",
+  ledsPerMeter = DEFAULT_LEDS_PER_METER,
 }) => {
-  const { cavityH, shelfStep, viewWidth, totalHeight } = getCabinetGeometry(
-    shelves,
-    ledsPerShelf,
-    mediaType,
-  )
-  const x = INNER_X + (ledIndex + 0.5) * LED_PITCH_MM
+  const { ledPitch, cavityH, shelfStep, viewWidth, totalHeight } =
+    getCabinetGeometry(shelves, ledsPerShelf, mediaType, ledsPerMeter)
+  const x = INNER_X + (ledIndex + 0.5) * ledPitch
   const y = TOP_BOARD_H + shelfIndex * shelfStep + cavityH + BOARD_H / 2
   return {
     xPct: (x / viewWidth) * 100,
@@ -308,6 +321,8 @@ const renderMediaItem = (item, cavityBottom, idx) => {
 export const ShelfBookcaseSvg = ({
   shelves,
   ledsPerShelf,
+  compartments = 1,
+  ledsPerMeter = DEFAULT_LEDS_PER_METER,
   mediaType = "vinyl",
   activeLeds = [],
   inspectedPlace = null,
@@ -317,20 +332,46 @@ export const ShelfBookcaseSvg = ({
   const { t } = useTranslation()
   const uid = useId().replace(/:/g, "")
 
-  const { cavityH, shelfStep, innerW, cabinetW, viewWidth, totalHeight } =
-    getCabinetGeometry(shelves, ledsPerShelf, mediaType)
+  const {
+    ledPitch,
+    cavityH,
+    shelfStep,
+    innerW,
+    cabinetW,
+    viewWidth,
+    totalHeight,
+  } = getCabinetGeometry(shelves, ledsPerShelf, mediaType, ledsPerMeter)
 
-  // Precompute deterministic media silhouettes per shelf
+  const ledPackageSize = Math.min(LED_PACKAGE_MM, ledPitch * 0.85)
+  const ledPackageHalf = ledPackageSize / 2
+  const ledEmitterRadius = (ledPackageSize * LED_EMITTER_RATIO) / 2
+
+  const safeDividers = Math.max(
+    0,
+    Math.min(compartments - 1, Math.floor(innerW / (DIVIDER_W + 24))),
+  )
+  const bayCount = safeDividers + 1
+  const bayWidth = (innerW - safeDividers * DIVIDER_W) / bayCount
+
+  // Precompute deterministic media silhouettes per shelf and bay
   const shelfMediaRows = useMemo(() => {
-    return Array.from({ length: shelves }, (_, shelfIndex) =>
-      generateShelfItems({
-        mediaType,
-        shelfIndex,
-        innerWidth: innerW,
-        cavityHeight: cavityH,
-      }),
-    )
-  }, [shelves, mediaType, innerW, cavityH])
+    return Array.from({ length: shelves }, (_, shelfIndex) => {
+      const rowItems = []
+      for (let bayIndex = 0; bayIndex < bayCount; bayIndex += 1) {
+        const bayOffsetX = bayIndex * (bayWidth + DIVIDER_W)
+        const bayItems = generateShelfItems({
+          mediaType,
+          shelfIndex: shelfIndex * bayCount + bayIndex,
+          innerWidth: bayWidth,
+          cavityHeight: cavityH,
+        })
+        for (const item of bayItems) {
+          rowItems.push({ ...item, x: item.x + bayOffsetX })
+        }
+      }
+      return rowItems
+    })
+  }, [shelves, mediaType, bayCount, bayWidth, cavityH])
 
   // Group active LEDs by shelf and draw priority
   // Order: categories -> creators -> work
@@ -361,7 +402,7 @@ export const ShelfBookcaseSvg = ({
     [activeLedsByShelf],
   )
 
-  const getLedX = (ledIndex) => INNER_X + (ledIndex + 0.5) * LED_PITCH_MM
+  const getLedX = (ledIndex) => INNER_X + (ledIndex + 0.5) * ledPitch
 
   return (
     <svg
@@ -409,30 +450,30 @@ export const ShelfBookcaseSvg = ({
           patternUnits="userSpaceOnUse"
           x={0}
           y={-STRIP_H / 2}
-          width={LED_PITCH_MM}
+          width={ledPitch}
           height={STRIP_H}
         >
           <rect
             x={0}
             y={0}
-            width={LED_PITCH_MM}
+            width={ledPitch}
             height={STRIP_H}
             fill="var(--shelf-strip-pcb)"
           />
           <rect
-            x={(LED_PITCH_MM - LED_PACKAGE_MM) / 2}
-            y={(STRIP_H - LED_PACKAGE_MM) / 2}
-            width={LED_PACKAGE_MM}
-            height={LED_PACKAGE_MM}
+            x={(ledPitch - ledPackageSize) / 2}
+            y={(STRIP_H - ledPackageSize) / 2}
+            width={ledPackageSize}
+            height={ledPackageSize}
             rx={LED_PACKAGE_RX}
             fill="var(--shelf-led-package)"
             stroke="var(--shelf-led-package-stroke)"
             strokeWidth={0.5}
           />
           <circle
-            cx={LED_PITCH_MM / 2}
+            cx={ledPitch / 2}
             cy={STRIP_H / 2}
-            r={LED_EMITTER_RADIUS}
+            r={ledEmitterRadius}
             fill="var(--shelf-led-off)"
           />
         </pattern>
@@ -528,6 +569,42 @@ export const ShelfBookcaseSvg = ({
               })}
             </g>
 
+            {/* Vertical wood dividers separating shelf bays */}
+            {safeDividers > 0 &&
+              Array.from({ length: safeDividers }, (_, dividerIndex) => {
+                const dividerX =
+                  INNER_X +
+                  (dividerIndex + 1) * bayWidth +
+                  dividerIndex * DIVIDER_W
+                return (
+                  <g key={`divider-${dividerIndex}`}>
+                    <rect
+                      x={dividerX}
+                      y={cavityTop}
+                      width={DIVIDER_W}
+                      height={cavityH}
+                      fill={`url(#${uid}-frame)`}
+                    />
+                    <line
+                      x1={dividerX + 0.5}
+                      y1={cavityTop}
+                      x2={dividerX + 0.5}
+                      y2={cavityBottom}
+                      stroke="rgba(255, 255, 255, 0.09)"
+                      strokeWidth={1}
+                    />
+                    <line
+                      x1={dividerX + DIVIDER_W - 0.5}
+                      y1={cavityTop}
+                      x2={dividerX + DIVIDER_W - 0.5}
+                      y2={cavityBottom}
+                      stroke="rgba(0, 0, 0, 0.28)"
+                      strokeWidth={1}
+                    />
+                  </g>
+                )
+              })}
+
             {/* Shelf board directly below the objects */}
             <rect
               x={INNER_X}
@@ -581,10 +658,10 @@ export const ShelfBookcaseSvg = ({
                       {batch.leds.map((led) => (
                         <rect
                           key={`core-${led.place}`}
-                          x={getLedX(led.ledIndex) - LED_PACKAGE_HALF}
-                          y={stripMidY - LED_PACKAGE_HALF}
-                          width={LED_PACKAGE_MM}
-                          height={LED_PACKAGE_MM}
+                          x={getLedX(led.ledIndex) - ledPackageHalf}
+                          y={stripMidY - ledPackageHalf}
+                          width={ledPackageSize}
+                          height={ledPackageSize}
                           rx={LED_PACKAGE_RX}
                           fill={batch.rgb}
                         />
@@ -594,7 +671,7 @@ export const ShelfBookcaseSvg = ({
                           key={`spot-${led.place}`}
                           cx={getLedX(led.ledIndex)}
                           cy={stripMidY}
-                          r={LED_EMITTER_RADIUS}
+                          r={ledEmitterRadius}
                           fill={batch.coreHighlightRgb}
                         />
                       ))}

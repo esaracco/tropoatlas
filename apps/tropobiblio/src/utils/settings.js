@@ -20,6 +20,8 @@ export const ledsWorkColor = import.meta.env.VITE_LEDS_WORK_COLOR || "255,0,0"
 export const ledsShelfConfig = LedsClient.parseShelfConfig(
   import.meta.env.VITE_LEDS_SHELVES,
   import.meta.env.VITE_LEDS_PER_SHELF,
+  import.meta.env.VITE_LEDS_SHELF_COMPARTMENTS,
+  import.meta.env.VITE_LEDS_PER_METER,
 )
 
 export const validateSettings = () => {

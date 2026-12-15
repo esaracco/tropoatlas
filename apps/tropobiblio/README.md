@@ -77,6 +77,8 @@ TropoBiblio extracts custom metadata from tags defined in your Inventaire privat
 - **`VITE_LEDS_WORK_COLOR`**: RGB color for focused book modal (default: `255,0,0`).
 - **`VITE_LEDS_SHELVES`**: Number of shelf tiers for the interactive virtual shelf simulator (optional positive integer).
 - **`VITE_LEDS_PER_SHELF`**: Number of LEDs per shelf tier for the virtual shelf simulator (optional positive integer). Setting both `VITE_LEDS_SHELVES` and `VITE_LEDS_PER_SHELF` enables the virtual simulator even when `VITE_SET_LEDS="no"` or offline.
+- **`VITE_LEDS_SHELF_COMPARTMENTS`**: Number of compartments per shelf tier for the virtual shelf simulator (optional positive integer, default `1`).
+- **`VITE_LEDS_PER_METER`**: Physical LED strip density in LEDs per meter for the virtual shelf simulator (optional positive integer, default `144`).
 
 > 💡 **Hardware Setup & Wiring**:
 > To assemble, flash, and connect your physical shelf LED controller, see the [ESP32 LED Controller Firmware Guide](../../firmware/led-controller/README.md) and the [Official Wiring Diagram (SVG)](../../firmware/led-controller/wiring-diagram.svg).
