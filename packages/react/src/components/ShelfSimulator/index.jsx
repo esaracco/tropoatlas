@@ -190,6 +190,58 @@ const ShelfSimulatorBody = ({
     return pos && activeLedMap.has(pos) ? pos : null
   }, [activeWorkId, items, activeLedMap])
 
+  const activeWorkLed =
+    activeWorkPlace !== null ? activeLedMap.get(activeWorkPlace) : null
+  const activeWorkShelfIndex = activeWorkLed?.shelfIndex ?? null
+  const activeWorkLedIndex = activeWorkLed?.ledIndex ?? null
+
+  // Scroll stage directly to the active work shelf when opened or changed
+  useEffect(() => {
+    if (activeWorkShelfIndex === null || activeWorkLedIndex === null) return
+
+    const frameId = window.requestAnimationFrame(() => {
+      const stageEl = stageRef.current
+      const wrapperEl = wrapperRef.current
+      if (!stageEl || !wrapperEl) return
+
+      const wrapperRect = wrapperEl.getBoundingClientRect()
+      if (wrapperRect.height <= 0 || wrapperRect.width <= 0) return
+
+      const stageRect = stageEl.getBoundingClientRect()
+      const anchor = getLedAnchor({
+        shelfIndex: activeWorkShelfIndex,
+        ledIndex: activeWorkLedIndex,
+        shelves: shelfConfig.shelves,
+        ledsPerShelf: shelfConfig.ledsPerShelf,
+        mediaType,
+        ledsPerMeter: shelfConfig.ledsPerMeter,
+      })
+
+      const targetY =
+        wrapperRect.top -
+        stageRect.top +
+        stageEl.scrollTop +
+        (anchor.yPct / 100) * wrapperRect.height
+      const targetX =
+        wrapperRect.left -
+        stageRect.left +
+        stageEl.scrollLeft +
+        (anchor.xPct / 100) * wrapperRect.width
+
+      stageEl.scrollTop = Math.max(0, targetY - stageEl.clientHeight / 2)
+      stageEl.scrollLeft = Math.max(0, targetX - stageEl.clientWidth / 2)
+    })
+
+    return () => window.cancelAnimationFrame(frameId)
+  }, [
+    activeWorkShelfIndex,
+    activeWorkLedIndex,
+    shelfConfig.shelves,
+    shelfConfig.ledsPerShelf,
+    shelfConfig.ledsPerMeter,
+    mediaType,
+  ])
+
   // Hover always stays responsive; fall back to open or last opened work
   const inspectedPlace = hoveredPlace ?? activeWorkPlace ?? lastOpenedPlace
   const inspectedLed =
