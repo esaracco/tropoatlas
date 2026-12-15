@@ -66,7 +66,11 @@ const ShelfSimulatorBody = ({
   const stageRef = useRef(null)
   const wrapperRef = useRef(null)
 
-  const aspectRatio = getBookcaseAspectRatio(shelfConfig.shelves)
+  const aspectRatio = getBookcaseAspectRatio(
+    shelfConfig.shelves,
+    shelfConfig.ledsPerShelf,
+    mediaType,
+  )
 
   // Scale bookcase proportionally to fill available stage width and height
   useEffect(() => {
@@ -206,9 +210,10 @@ const ShelfSimulatorBody = ({
             ledIndex: pickerLed.ledIndex,
             shelves: shelfConfig.shelves,
             ledsPerShelf: shelfConfig.ledsPerShelf,
+            mediaType,
           })
         : null,
-    [pickerLed, shelfConfig.shelves, shelfConfig.ledsPerShelf],
+    [pickerLed, shelfConfig.shelves, shelfConfig.ledsPerShelf, mediaType],
   )
 
   // Compute viewport-fixed coordinates so stage overflow never clips popover

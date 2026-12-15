@@ -2,23 +2,58 @@ import React, { useMemo, useId } from "react"
 import { useTranslation } from "react-i18next"
 import { generateShelfItems } from "./shelfMedia"
 
-const VIEW_WIDTH = 960
-const CABINET_X = 34
-const CABINET_RIGHT_PAD = 14
-const CABINET_W = VIEW_WIDTH - CABINET_X - CABINET_RIGHT_PAD
-const SIDE_WALL = 10
+// Physical strip-first geometry (1 SVG unit = 1 mm)
+// WS2812B 5050: 5x5mm housing, 3mm round diode, tight 1.2mm interstice
+const LED_PACKAGE_MM = 5
+const LED_GAP_MM = 1.2
+const LED_PITCH_MM = LED_PACKAGE_MM + LED_GAP_MM
+const LED_PACKAGE_HALF = LED_PACKAGE_MM / 2
+const LED_PACKAGE_RX = 0.7
+const LED_EMITTER_RADIUS = 1.5
+const STRIP_H = 10
+
+// Cabinet structure derived around the LED strips (mm)
+const CABINET_X = 56
+const CABINET_RIGHT_PAD = 18
+const SIDE_WALL = 18
 const INNER_X = CABINET_X + SIDE_WALL
-const INNER_W = CABINET_W - SIDE_WALL * 2
-const TOP_BOARD_H = 10
-const CAVITY_H = 66
-const BOARD_H = 12
-const SHELF_STEP = CAVITY_H + BOARD_H
-const BOTTOM_PAD = 8
+const TOP_BOARD_H = 18
+const BOARD_H = 18
+const BOTTOM_PAD = 12
+
+// Real-world shelf cavity heights per media type (mm)
+const CAVITY_HEIGHT_MM = {
+  vinyl: 330,
+  dvd: 215,
+  book: 250,
+}
+
+const getCavityHeight = (mediaType) =>
+  CAVITY_HEIGHT_MM[mediaType] || CAVITY_HEIGHT_MM.vinyl
+
+// Compute cabinet viewBox dimensions from strip counts and media height
+const getCabinetGeometry = (shelves, ledsPerShelf, mediaType = "vinyl") => {
+  const cavityH = getCavityHeight(mediaType)
+  const shelfStep = cavityH + BOARD_H
+  const innerW = ledsPerShelf * LED_PITCH_MM
+  const cabinetW = innerW + SIDE_WALL * 2
+  const viewWidth = CABINET_X + cabinetW + CABINET_RIGHT_PAD
+  const totalHeight = TOP_BOARD_H + shelves * shelfStep + BOTTOM_PAD
+  return { cavityH, shelfStep, innerW, cabinetW, viewWidth, totalHeight }
+}
 
 // Compute natural aspect ratio (width / height) of the bookcase SVG
-export const getBookcaseAspectRatio = (shelves) => {
-  const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
-  return VIEW_WIDTH / totalHeight
+export const getBookcaseAspectRatio = (
+  shelves,
+  ledsPerShelf,
+  mediaType = "vinyl",
+) => {
+  const { viewWidth, totalHeight } = getCabinetGeometry(
+    shelves,
+    ledsPerShelf,
+    mediaType,
+  )
+  return viewWidth / totalHeight
 }
 
 // Compute percentage anchor coordinates for a LED inside the SVG viewBox
@@ -27,12 +62,17 @@ export const getLedAnchor = ({
   ledIndex,
   shelves,
   ledsPerShelf,
+  mediaType = "vinyl",
 }) => {
-  const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
-  const x = INNER_X + ((ledIndex + 0.5) / ledsPerShelf) * INNER_W
-  const y = TOP_BOARD_H + shelfIndex * SHELF_STEP + CAVITY_H + BOARD_H / 2
+  const { cavityH, shelfStep, viewWidth, totalHeight } = getCabinetGeometry(
+    shelves,
+    ledsPerShelf,
+    mediaType,
+  )
+  const x = INNER_X + (ledIndex + 0.5) * LED_PITCH_MM
+  const y = TOP_BOARD_H + shelfIndex * shelfStep + cavityH + BOARD_H / 2
   return {
-    xPct: (x / VIEW_WIDTH) * 100,
+    xPct: (x / viewWidth) * 100,
     yPct: (y / totalHeight) * 100,
   }
 }
@@ -114,10 +154,10 @@ const renderMediaItem = (item, cavityBottom, idx) => {
         )}
         {item.hasSpineMark && (
           <rect
-            x={item.x + 0.9}
+            x={item.x + 0.8}
             y={y + item.height * 0.18}
-            width={Math.max(1, item.width - 1.8)}
-            height={2.2}
+            width={Math.max(1, item.width - 1.6)}
+            height={6}
             fill="rgba(255, 255, 255, 0.22)"
           />
         )}
@@ -135,38 +175,38 @@ const renderMediaItem = (item, cavityBottom, idx) => {
           y={y}
           width={item.width}
           height={item.height}
-          rx={0.8}
+          rx={1.2}
           fill={item.color}
         />
         <rect
           x={item.x}
           y={y}
           width={item.width}
-          height={4.2}
-          rx={0.6}
+          height={12}
+          rx={1}
           fill={item.topBandColor}
         />
         <rect
-          x={item.x + 0.6}
-          y={y + 4.2}
-          width={0.7}
-          height={item.height - 4.2}
+          x={item.x + 1}
+          y={y + 12}
+          width={1.2}
+          height={item.height - 12}
           fill="rgba(255, 255, 255, 0.1)"
         />
         <rect
-          x={cx - 0.8}
+          x={cx - 1.4}
           y={labelY}
-          width={1.6}
+          width={2.8}
           height={labelH}
-          rx={0.6}
+          rx={1}
           fill="rgba(255, 255, 255, 0.24)"
         />
         <rect
-          x={item.x + 1.5}
-          y={cavityBottom - 5}
-          width={Math.max(2, item.width - 3)}
-          height={2}
-          rx={0.5}
+          x={item.x + 2.5}
+          y={cavityBottom - 12}
+          width={Math.max(3, item.width - 5)}
+          height={4}
+          rx={0.8}
           fill="rgba(255, 255, 255, 0.18)"
         />
       </g>
@@ -185,37 +225,37 @@ const renderMediaItem = (item, cavityBottom, idx) => {
         y={y}
         width={item.width}
         height={item.height}
-        rx={1.1}
+        rx={1.8}
         fill={item.color}
       />
       <rect
         x={item.x}
         y={y}
-        width={1.2}
+        width={2}
         height={item.height}
         fill="rgba(255, 255, 255, 0.13)"
       />
       <rect
-        x={item.x + item.width - 1}
+        x={item.x + item.width - 1.8}
         y={y}
-        width={1}
+        width={1.8}
         height={item.height}
         fill="rgba(0, 0, 0, 0.24)"
       />
       {item.hasBands && (
         <>
           <rect
-            x={item.x + 1}
-            y={y + 6}
-            width={item.width - 2}
-            height={1.6}
+            x={item.x + 1.5}
+            y={y + 14}
+            width={item.width - 3}
+            height={3.2}
             fill="rgba(255, 236, 179, 0.32)"
           />
           <rect
-            x={item.x + 1}
-            y={cavityBottom - 8}
-            width={item.width - 2}
-            height={1.6}
+            x={item.x + 1.5}
+            y={cavityBottom - 18}
+            width={item.width - 3}
+            height={3.2}
             fill="rgba(255, 236, 179, 0.32)"
           />
         </>
@@ -223,9 +263,9 @@ const renderMediaItem = (item, cavityBottom, idx) => {
       <rect
         x={item.x + item.width * 0.25}
         y={y + item.height * 0.28}
-        width={Math.max(2, item.width * 0.5)}
-        height={Math.min(12, item.height * 0.28)}
-        rx={0.8}
+        width={Math.max(3, item.width * 0.5)}
+        height={Math.min(34, item.height * 0.28)}
+        rx={1.2}
         fill="rgba(255, 255, 255, 0.12)"
       />
     </g>
@@ -244,7 +284,8 @@ export const ShelfBookcaseSvg = ({
   const { t } = useTranslation()
   const uid = useId().replace(/:/g, "")
 
-  const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
+  const { cavityH, shelfStep, innerW, cabinetW, viewWidth, totalHeight } =
+    getCabinetGeometry(shelves, ledsPerShelf, mediaType)
 
   // Precompute deterministic media silhouettes per shelf
   const shelfMediaRows = useMemo(() => {
@@ -252,11 +293,11 @@ export const ShelfBookcaseSvg = ({
       generateShelfItems({
         mediaType,
         shelfIndex,
-        innerWidth: INNER_W,
-        cavityHeight: CAVITY_H,
+        innerWidth: innerW,
+        cavityHeight: cavityH,
       }),
     )
-  }, [shelves, mediaType])
+  }, [shelves, mediaType, innerW, cavityH])
 
   // Group active LEDs by shelf and draw priority
   // Order: categories -> creators -> work
@@ -287,18 +328,12 @@ export const ShelfBookcaseSvg = ({
     [activeLedsByShelf],
   )
 
-  const getLedX = (ledIndex) =>
-    INNER_X + ((ledIndex + 0.5) / ledsPerShelf) * INNER_W
-
-  const ledDotRadius = Math.max(
-    2.6,
-    Math.min(4.2, (INNER_W / ledsPerShelf) * 0.7),
-  )
+  const getLedX = (ledIndex) => INNER_X + (ledIndex + 0.5) * LED_PITCH_MM
 
   return (
     <svg
       className="shelf-bookcase-svg"
-      viewBox={`0 0 ${VIEW_WIDTH} ${totalHeight}`}
+      viewBox={`0 0 ${viewWidth} ${totalHeight}`}
       role="img"
       aria-label={t("Virtual shelves")}
     >
@@ -316,10 +351,10 @@ export const ShelfBookcaseSvg = ({
           filterUnits="userSpaceOnUse"
           x={0}
           y={0}
-          width={VIEW_WIDTH}
+          width={viewWidth}
           height={totalHeight}
         >
-          <feGaussianBlur stdDeviation="3.2" result="blur" />
+          <feGaussianBlur stdDeviation="4.5" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -330,24 +365,52 @@ export const ShelfBookcaseSvg = ({
           filterUnits="userSpaceOnUse"
           x={0}
           y={0}
-          width={VIEW_WIDTH}
+          width={viewWidth}
           height={totalHeight}
         >
-          <feGaussianBlur stdDeviation="7" />
+          <feGaussianBlur stdDeviation="10" />
         </filter>
+        {/* Repeating WS2812B 5050 unlit LED strip pattern (1 unit = 1 mm) */}
+        <pattern
+          id={`${uid}-led-strip`}
+          patternUnits="userSpaceOnUse"
+          x={0}
+          y={-STRIP_H / 2}
+          width={LED_PITCH_MM}
+          height={STRIP_H}
+        >
+          <rect
+            x={0}
+            y={0}
+            width={LED_PITCH_MM}
+            height={STRIP_H}
+            fill="var(--shelf-strip-pcb)"
+          />
+          <rect
+            x={(LED_PITCH_MM - LED_PACKAGE_MM) / 2}
+            y={(STRIP_H - LED_PACKAGE_MM) / 2}
+            width={LED_PACKAGE_MM}
+            height={LED_PACKAGE_MM}
+            rx={LED_PACKAGE_RX}
+            fill="var(--shelf-led-package)"
+            stroke="var(--shelf-led-package-stroke)"
+            strokeWidth={0.5}
+          />
+          <circle
+            cx={LED_PITCH_MM / 2}
+            cy={STRIP_H / 2}
+            r={LED_EMITTER_RADIUS}
+            fill="var(--shelf-led-off)"
+          />
+        </pattern>
         {Array.from({ length: shelves }, (_, shelfIndex) => {
-          const cavityTop = TOP_BOARD_H + shelfIndex * SHELF_STEP
+          const cavityTop = TOP_BOARD_H + shelfIndex * shelfStep
           return (
             <clipPath
               key={`clip-${shelfIndex}`}
               id={`${uid}-clip-${shelfIndex}`}
             >
-              <rect
-                x={INNER_X}
-                y={cavityTop}
-                width={INNER_W}
-                height={CAVITY_H}
-              />
+              <rect x={INNER_X} y={cavityTop} width={innerW} height={cavityH} />
             </clipPath>
           )
         })}
@@ -357,17 +420,17 @@ export const ShelfBookcaseSvg = ({
       <rect
         x={CABINET_X}
         y={0}
-        width={CABINET_W}
+        width={cabinetW}
         height={totalHeight - BOTTOM_PAD}
-        rx={6}
+        rx={8}
         fill={`url(#${uid}-frame)`}
         stroke="var(--shelf-frame-stroke)"
-        strokeWidth={1.5}
+        strokeWidth={2}
       />
 
       {Array.from({ length: shelves }, (_, shelfIndex) => {
-        const cavityTop = TOP_BOARD_H + shelfIndex * SHELF_STEP
-        const cavityBottom = cavityTop + CAVITY_H
+        const cavityTop = TOP_BOARD_H + shelfIndex * shelfStep
+        const cavityBottom = cavityTop + cavityH
         const boardTop = cavityBottom
         const stripMidY = boardTop + BOARD_H / 2
         const shelfLeds = activeLedsByShelf[shelfIndex]
@@ -379,8 +442,8 @@ export const ShelfBookcaseSvg = ({
           <g key={shelfIndex}>
             {/* Shelf number label on left exterior */}
             <text
-              x={CABINET_X - 8}
-              y={cavityTop + CAVITY_H / 2 + 4}
+              x={CABINET_X - 12}
+              y={cavityTop + cavityH / 2 + 7}
               textAnchor="end"
               className="shelf-tier-label"
             >
@@ -391,8 +454,8 @@ export const ShelfBookcaseSvg = ({
             <rect
               x={INNER_X}
               y={cavityTop}
-              width={INNER_W}
-              height={CAVITY_H}
+              width={innerW}
+              height={cavityH}
               fill={`url(#${uid}-cavity)`}
             />
 
@@ -408,8 +471,8 @@ export const ShelfBookcaseSvg = ({
             {/* Upward LED light wash batched per layer for uniform glow */}
             <g clipPath={`url(#${clipId})`} style={{ pointerEvents: "none" }}>
               {shelfBatches.map((batch) => {
-                const washRx = batch.blink ? 18 : 13
-                const washRy = batch.blink ? 38 : 26
+                const washRx = batch.blink ? 24 : 18
+                const washRy = batch.blink ? cavityH * 0.34 : cavityH * 0.24
                 return (
                   <g
                     key={`wash-batch-${batch.key}`}
@@ -436,26 +499,34 @@ export const ShelfBookcaseSvg = ({
             <rect
               x={INNER_X}
               y={boardTop}
-              width={INNER_W}
+              width={innerW}
               height={BOARD_H}
               fill={`url(#${uid}-frame)`}
             />
             <line
               x1={INNER_X}
               y1={boardTop + 0.5}
-              x2={INNER_X + INNER_W}
+              x2={INNER_X + innerW}
               y2={boardTop + 0.5}
               stroke="rgba(255, 255, 255, 0.1)"
               strokeWidth={1}
             />
 
-            {/* Visual LED halos and cores batched per layer */}
+            {/* Unlit WS2812B 5050 LED strip mounted along the shelf board */}
+            <g transform={`translate(${INNER_X}, ${stripMidY})`}>
+              <rect
+                x={0}
+                y={-STRIP_H / 2}
+                width={innerW}
+                height={STRIP_H}
+                fill={`url(#${uid}-led-strip)`}
+              />
+            </g>
+
+            {/* Visual LED halos and 5050 cores batched per layer */}
             <g style={{ pointerEvents: "none" }}>
               {shelfBatches.map((batch) => {
-                const haloRadius = batch.blink
-                  ? ledDotRadius * 2.4
-                  : ledDotRadius * 1.75
-                const innerRadius = Math.max(1.5, ledDotRadius * 0.52)
+                const haloRadius = batch.blink ? 8 : 5.5
 
                 return (
                   <g
@@ -475,11 +546,13 @@ export const ShelfBookcaseSvg = ({
                     </g>
                     <g opacity={batch.opacity}>
                       {batch.leds.map((led) => (
-                        <circle
+                        <rect
                           key={`core-${led.place}`}
-                          cx={getLedX(led.ledIndex)}
-                          cy={stripMidY}
-                          r={ledDotRadius}
+                          x={getLedX(led.ledIndex) - LED_PACKAGE_HALF}
+                          y={stripMidY - LED_PACKAGE_HALF}
+                          width={LED_PACKAGE_MM}
+                          height={LED_PACKAGE_MM}
+                          rx={LED_PACKAGE_RX}
                           fill={batch.rgb}
                         />
                       ))}
@@ -488,7 +561,7 @@ export const ShelfBookcaseSvg = ({
                           key={`spot-${led.place}`}
                           cx={getLedX(led.ledIndex)}
                           cy={stripMidY}
-                          r={innerRadius}
+                          r={LED_EMITTER_RADIUS}
                           fill={batch.coreHighlightRgb}
                         />
                       ))}
@@ -529,18 +602,18 @@ export const ShelfBookcaseSvg = ({
                   <circle
                     cx={x}
                     cy={stripMidY}
-                    r={ledDotRadius + 3.2}
+                    r={5.5}
                     fill="none"
                     stroke={isInspected ? "#ffffff" : "none"}
-                    strokeWidth={1.5}
+                    strokeWidth={1.8}
                   />
 
                   {/* Hit zone covering LED and objects above */}
                   <rect
-                    x={x - 9}
-                    y={cavityBottom - 26}
-                    width={18}
-                    height={26 + BOARD_H + 4}
+                    x={x - 10}
+                    y={cavityBottom - 70}
+                    width={20}
+                    height={70 + BOARD_H + 4}
                     fill="transparent"
                   />
                 </g>

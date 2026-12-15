@@ -92,17 +92,17 @@ export const generateShelfItems = ({
   }
 
   if (mediaType === "dvd") {
-    while (cursor < maxX - 6) {
+    while (cursor < maxX - 10) {
       const isBoxSet = rand() > 0.92
       const isBluray = !isBoxSet && rand() > 0.62
       const width = isBoxSet
-        ? 12 + rand() * 3.5
+        ? 24 + rand() * 10
         : isBluray
-          ? 6.2 + rand() * 1.2
-          : 7.4 + rand() * 1.6
+          ? 10.5 + rand() * 2
+          : 13 + rand() * 2
       if (cursor + width > maxX) break
 
-      const heightRatio = isBluray ? 0.72 + rand() * 0.03 : 0.79 + rand() * 0.03
+      const heightRatio = isBluray ? 0.79 + rand() * 0.03 : 0.88 + rand() * 0.03
       const height = cavityHeight * heightRatio
       const color = isBluray
         ? rand() > 0.35
@@ -123,17 +123,17 @@ export const generateShelfItems = ({
         labelLength: 0.26 + rand() * 0.24,
       })
 
-      cursor += width + 0.85
+      cursor += width + 1.2
     }
     return items
   }
 
   // Book silhouettes with varied heights, widths and occasional leaning book
   let leanedCount = 0
-  while (cursor < maxX - 8) {
+  while (cursor < maxX - 12) {
     const isHardcover = rand() > 0.55
-    const width = isHardcover ? 10 + rand() * 8 : 6.8 + rand() * 5.2
-    const heightRatio = isHardcover ? 0.74 + rand() * 0.18 : 0.58 + rand() * 0.2
+    const width = isHardcover ? 20 + rand() * 16 : 12 + rand() * 10
+    const heightRatio = isHardcover ? 0.76 + rand() * 0.16 : 0.62 + rand() * 0.2
     const height = cavityHeight * heightRatio
     const color = BOOK_PALETTE[Math.floor(rand() * BOOK_PALETTE.length)]
 
@@ -143,13 +143,13 @@ export const generateShelfItems = ({
       cursor > innerWidth * 0.35 &&
       cursor < innerWidth * 0.82 &&
       rand() > 0.9 &&
-      cursor + width + 18 < maxX
+      cursor + width + 32 < maxX
 
     if (shouldLean) {
       leanedCount += 1
       items.push({
         kind: "book",
-        x: cursor + 5,
+        x: cursor + 8,
         width,
         height,
         color,
@@ -157,7 +157,7 @@ export const generateShelfItems = ({
         hasBands: isHardcover && rand() > 0.4,
         tiltDeg: -10,
       })
-      cursor += width + 16
+      cursor += width + 28
       continue
     }
 
@@ -174,7 +174,7 @@ export const generateShelfItems = ({
       tiltDeg: 0,
     })
 
-    cursor += width + 0.75
+    cursor += width + 1.2
   }
 
   return items

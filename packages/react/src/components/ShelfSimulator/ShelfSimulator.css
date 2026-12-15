@@ -6,6 +6,10 @@
   --shelf-frame-stroke: rgba(255, 255, 255, 0.14);
   --shelf-cavity-top: #0b0e14;
   --shelf-cavity-bottom: #121722;
+  --shelf-strip-pcb: rgba(10, 12, 18, 0.55);
+  --shelf-led-package: rgba(215, 222, 234, 0.16);
+  --shelf-led-package-stroke: rgba(0, 0, 0, 0.35);
+  --shelf-led-off: rgba(15, 19, 28, 0.55);
 }
 
 [data-theme="light"] .shelf-simulator-panel,
@@ -15,6 +19,10 @@
   --shelf-frame-stroke: rgba(65, 48, 32, 0.35);
   --shelf-cavity-top: #1d222b;
   --shelf-cavity-bottom: #272d38;
+  --shelf-strip-pcb: rgba(35, 26, 18, 0.42);
+  --shelf-led-package: rgba(255, 248, 238, 0.32);
+  --shelf-led-package-stroke: rgba(45, 32, 20, 0.35);
+  --shelf-led-off: rgba(55, 44, 34, 0.45);
 }
 
 /* Docked collapsible panel below Header */
@@ -233,7 +241,7 @@
 }
 
 .shelf-tier-label {
-  font-size: 11px;
+  font-size: 22px;
   font-weight: 700;
   fill: var(--tropo-text-muted);
   user-select: none;
