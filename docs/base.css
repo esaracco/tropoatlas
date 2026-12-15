@@ -8,6 +8,7 @@
 
   --accent: #4f46e5;
   --accent-hover: #4338ca;
+  --accent-light: #eef2ff;
   --led-active: #e11d48;
 
   --font-main:
@@ -592,17 +593,38 @@ p {
   padding: 2.5rem;
 }
 
-.led-list {
+.hardware-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  margin-top: 1.25rem;
-  font-size: 0.95rem;
+  gap: 0.85rem;
 }
 
-.led-list-item {
+.led-section .hardware-list {
+  margin-top: 1.25rem;
+}
+
+.hardware-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.92rem;
   color: var(--text);
+}
+
+.hardware-bullet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
 }
 
 .hardware-note {
