@@ -78,11 +78,39 @@ export const getLedAnchor = ({
 }
 
 // Blend an RGB color toward white for a soft uniform LED core highlight
-const getCoreHighlightRgb = (r, g, b, mix = 0.38) => {
+const getCoreHighlightRgb = (r, g, b, mix = 0.52) => {
   const mr = Math.round(r + (255 - r) * mix)
   const mg = Math.round(g + (255 - g) * mix)
   const mb = Math.round(b + (255 - b) * mix)
   return `rgb(${mr}, ${mg}, ${mb})`
+}
+
+// Normalize LED color for screen visibility while preserving hue
+export const getScreenLedColors = (r, g, b) => {
+  const maxChannel = Math.max(r, g, b, 1)
+  const scale = 255 / maxChannel
+  const nr = Math.min(255, Math.round(r * scale))
+  const ng = Math.min(255, Math.round(g * scale))
+  const nb = Math.min(255, Math.round(b * scale))
+
+  // Lift low-luminance hues (especially blue) so they pop on dark shelves
+  const lum = (0.2126 * nr + 0.7152 * ng + 0.0722 * nb) / 255
+  const lift = Math.max(0, (0.32 - lum) / 0.32)
+  const liftMix = lift * 0.34
+  const isBlueDominant = nb > nr && nb > ng
+  const sr = Math.round(
+    nr + (255 - nr) * (isBlueDominant ? liftMix * 0.65 : liftMix),
+  )
+  const sg = Math.round(
+    ng + (255 - ng) * (isBlueDominant ? liftMix * 1.25 : liftMix),
+  )
+  const sb = Math.round(nb + (255 - nb) * liftMix)
+
+  return {
+    rgb: `rgb(${sr}, ${sg}, ${sb})`,
+    coreHighlightRgb: getCoreHighlightRgb(sr, sg, sb),
+    lift,
+  }
 }
 
 // Map physical LED intensity to screen-friendly brightness preserving hierarchy
@@ -101,13 +129,18 @@ const buildShelfBatches = (leds) => {
     let batch = byKey.get(key)
     if (!batch) {
       const opacity = getScreenOpacity(led.intensity)
+      const { rgb, coreHighlightRgb, lift } = getScreenLedColors(
+        led.r,
+        led.g,
+        led.b,
+      )
       batch = {
         key,
-        rgb: `rgb(${led.r}, ${led.g}, ${led.b})`,
-        coreHighlightRgb: getCoreHighlightRgb(led.r, led.g, led.b),
+        rgb,
+        coreHighlightRgb,
         opacity,
-        washOpacity: opacity * 0.42,
-        haloOpacity: opacity * 0.45,
+        washOpacity: Math.min(1, opacity * (0.2 + lift * 0.1)),
+        haloOpacity: Math.min(1, opacity * (0.5 + lift * 0.28)),
         blink: Boolean(led.blink),
         leds: [],
       }
@@ -471,8 +504,8 @@ export const ShelfBookcaseSvg = ({
             {/* Upward LED light wash batched per layer for uniform glow */}
             <g clipPath={`url(#${clipId})`} style={{ pointerEvents: "none" }}>
               {shelfBatches.map((batch) => {
-                const washRx = batch.blink ? 24 : 18
-                const washRy = batch.blink ? cavityH * 0.34 : cavityH * 0.24
+                const washRx = batch.blink ? 15 : 11
+                const washRy = batch.blink ? cavityH * 0.16 : cavityH * 0.11
                 return (
                   <g
                     key={`wash-batch-${batch.key}`}

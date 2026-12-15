@@ -18,6 +18,7 @@ import {
   ShelfBookcaseSvg,
   getLedAnchor,
   getBookcaseAspectRatio,
+  getScreenLedColors,
 } from "./ShelfBookcaseSvg"
 
 import "./ShelfSimulator.css"
@@ -31,7 +32,7 @@ const rgbToCss = (rgbStr, fallback = "255,255,255") => {
   const parsed =
     LedsClient.parseColor(rgbStr) || LedsClient.parseColor(fallback)
   if (!parsed) return "rgb(255, 255, 255)"
-  return `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`
+  return getScreenLedColors(parsed.r, parsed.g, parsed.b).rgb
 }
 
 // Reusable shelf simulator body shared by docked panel and expanded modal
@@ -444,7 +445,11 @@ const ShelfSimulatorBody = ({
                   <span
                     className="shelf-legend-dot"
                     style={{
-                      backgroundColor: `rgb(${pickerLed.r}, ${pickerLed.g}, ${pickerLed.b})`,
+                      backgroundColor: getScreenLedColors(
+                        pickerLed.r,
+                        pickerLed.g,
+                        pickerLed.b,
+                      ).rgb,
                     }}
                   />
                   <span>
@@ -511,7 +516,11 @@ const ShelfSimulatorBody = ({
                 <span
                   className="shelf-legend-dot"
                   style={{
-                    backgroundColor: `rgb(${inspectedLed.r}, ${inspectedLed.g}, ${inspectedLed.b})`,
+                    backgroundColor: getScreenLedColors(
+                      inspectedLed.r,
+                      inspectedLed.g,
+                      inspectedLed.b,
+                    ).rgb,
                   }}
                 />
                 <span>
