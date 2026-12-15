@@ -51,6 +51,28 @@ const prefersFrench = (acceptLanguage) => {
   return false
 }
 
+// Append file mtime query params to local CSS links to bust proxy caches.
+const injectCssVersions = (html, htmlFilePath) => {
+  const htmlDir = path.dirname(htmlFilePath)
+  return html.replace(
+    /(<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["'])([^"'?]+\.css)(["'])/gi,
+    (match, prefix, href, suffix) => {
+      if (/^https?:\/\//i.test(href)) {
+        return match
+      }
+      const cssPath = href.startsWith("/")
+        ? path.join(PUBLIC_ROOT, href)
+        : path.resolve(htmlDir, href)
+      try {
+        const version = Math.floor(fs.statSync(cssPath).mtimeMs).toString(36)
+        return `${prefix}${href}?v=${version}${suffix}`
+      } catch {
+        return match
+      }
+    },
+  )
+}
+
 const server = http.createServer((req, res) => {
   const urlPath = decodeURI((req.url || "/").split("?")[0])
   const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, "")
@@ -86,6 +108,16 @@ const server = http.createServer((req, res) => {
     if (ext === ".html") {
       headers["Cache-Control"] = "private, no-cache, no-store, must-revalidate"
       headers["Vary"] = "Accept-Language"
+      fs.readFile(filePath, "utf8", (readErr, html) => {
+        if (readErr) {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" })
+          res.end("404 Not Found")
+          return
+        }
+        res.writeHead(200, headers)
+        res.end(injectCssVersions(html, filePath))
+      })
+      return
     } else {
       const mtime = stats.mtime.toUTCString()
       const etag = `W/"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`
