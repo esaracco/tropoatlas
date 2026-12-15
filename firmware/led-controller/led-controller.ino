@@ -51,6 +51,7 @@ void ledWatchdogCheck() {
   if ((uint32_t)(millis() - ledWatchdogLastKick) >= LED_WATCHDOG_TIMEOUT_MS) {
     clearAllLeds(true);
     ledWatchdogClear();
+    ledPingWatchdogClear();
   }
 }
 
@@ -68,6 +69,7 @@ void ledPingWatchdogCheck() {
   if ((uint32_t)(millis() - ledPingWatchdogLastKick) >=
       LED_PING_WATCHDOG_TIMEOUT_MS) {
     clearAllLeds(true);
+    ledWatchdogClear();
     ledPingWatchdogClear();
   }
 }
@@ -155,8 +157,6 @@ void applyLeds(const char* ledsArg, const char* colorArg, bool noreset, bool bli
 void onServerEventLeds() {
   JsonDocument doc;
 
-  ledWatchdogClear();
-
   DeserializationError error = deserializeJson(doc, server.arg("data"));
 
   if (error || !doc.is<JsonArray>()) {
@@ -168,6 +168,8 @@ void onServerEventLeds() {
 
   if (arr.size() == 0) {
     clearAllLeds(true);
+    ledWatchdogClear();
+    ledPingWatchdogClear();
   } else {
     for (JsonObject item : arr) {
       const char* ledsArg = item["leds"];
@@ -184,10 +186,11 @@ void onServerEventLeds() {
 
       applyLeds(ledsArg, colorArg, noreset, blink, intensity);
     }
-  }
 
-  FastLED.show();
-  ledWatchdogKick();
+    FastLED.show();
+    ledWatchdogKick();
+    ledPingWatchdogKick();
+  }
 
   server.send(200, "application/json", "{\"status\":\"ok\"}");
 }
