@@ -16,13 +16,18 @@ const SHELF_STEP = CAVITY_H + BOARD_H
 const BOTTOM_PAD = 8
 
 // Compute natural aspect ratio (width / height) of the bookcase SVG
-export function getBookcaseAspectRatio(shelves) {
+export const getBookcaseAspectRatio = (shelves) => {
   const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
   return VIEW_WIDTH / totalHeight
 }
 
 // Compute percentage anchor coordinates for a LED inside the SVG viewBox
-export function getLedAnchor({ shelfIndex, ledIndex, shelves, ledsPerShelf }) {
+export const getLedAnchor = ({
+  shelfIndex,
+  ledIndex,
+  shelves,
+  ledsPerShelf,
+}) => {
   const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
   const x = INNER_X + ((ledIndex + 0.5) / ledsPerShelf) * INNER_W
   const y = TOP_BOARD_H + shelfIndex * SHELF_STEP + CAVITY_H + BOARD_H / 2
@@ -33,15 +38,21 @@ export function getLedAnchor({ shelfIndex, ledIndex, shelves, ledsPerShelf }) {
 }
 
 // Blend an RGB color toward white for a soft uniform LED core highlight
-function getCoreHighlightRgb(r, g, b, mix = 0.38) {
+const getCoreHighlightRgb = (r, g, b, mix = 0.38) => {
   const mr = Math.round(r + (255 - r) * mix)
   const mg = Math.round(g + (255 - g) * mix)
   const mb = Math.round(b + (255 - b) * mix)
   return `rgb(${mr}, ${mg}, ${mb})`
 }
 
+// Map physical LED intensity to screen-friendly brightness preserving hierarchy
+const getScreenOpacity = (intensity) => {
+  const clamped = Math.min(1, Math.max(0, Number(intensity ?? 1)))
+  return 0.42 + 0.58 * Math.pow(clamped, 0.55)
+}
+
 // Group active LEDs by shelf, draw priority, and compositing batch
-function buildShelfBatches(leds) {
+const buildShelfBatches = (leds) => {
   const batches = []
   const byKey = new Map()
 
@@ -69,13 +80,7 @@ function buildShelfBatches(leds) {
   return batches
 }
 
-// Map physical LED intensity to screen-friendly brightness preserving hierarchy
-function getScreenOpacity(intensity) {
-  const clamped = Math.min(1, Math.max(0, Number(intensity ?? 1)))
-  return 0.42 + 0.58 * Math.pow(clamped, 0.55)
-}
-
-function renderMediaItem(item, cavityBottom, idx) {
+const renderMediaItem = (item, cavityBottom, idx) => {
   const y = cavityBottom - item.height
   const cx = item.x + item.width / 2
 

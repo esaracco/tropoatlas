@@ -7,7 +7,7 @@ const __dirname = path.dirname(__filename)
 const workspaceRoot = path.resolve(__dirname, "..")
 
 // Build a map of workspace package names to their relative directories
-function findWorkspaceDirs(root) {
+const findWorkspaceDirs = (root) => {
   const rootPkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8"),
   )
@@ -64,7 +64,7 @@ const IGNORE_DIRS = new Set([
 const ALLOWED_EXTS = new Set([".js", ".jsx", ".ts", ".tsx", ".html"])
 
 // Recursively retrieve all source files in a directory
-function getAllFiles(dirPath, arrayOfFiles = []) {
+const getAllFiles = (dirPath, arrayOfFiles = []) => {
   if (!fs.existsSync(dirPath)) return arrayOfFiles
   const files = fs.readdirSync(dirPath)
 

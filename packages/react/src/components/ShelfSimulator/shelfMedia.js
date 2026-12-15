@@ -1,5 +1,5 @@
 // Deterministic PRNG for stable shelf item silhouettes across renders
-function createSeededRandom(seed) {
+const createSeededRandom = (seed) => {
   let state = (seed * 2654435761) >>> 0
   return () => {
     state = (state + 0x6d2b79f5) >>> 0
@@ -55,12 +55,12 @@ const BOOK_PALETTE = [
 ]
 
 // Generate deterministic silhouettes for one shelf tier by media type
-export function generateShelfItems({
+export const generateShelfItems = ({
   mediaType = "vinyl",
   shelfIndex = 0,
   innerWidth,
   cavityHeight,
-}) {
+}) => {
   const rand = createSeededRandom((shelfIndex + 1) * 97 + mediaType.length * 13)
   const items = []
   let cursor = 3

@@ -22,7 +22,7 @@ export const ledsShelfConfig = LedsClient.parseShelfConfig(
   import.meta.env.VITE_LEDS_PER_SHELF,
 )
 
-export function validateSettings() {
+export const validateSettings = () => {
   ledsClient.validateSettings(
     (msg, params) => toast.error(i18n.t(msg, params), { autoClose: false }),
     { requireHardware: setLeds },

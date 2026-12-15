@@ -27,7 +27,7 @@ const MAX_PANEL_VIEWPORT_RATIO = 0.8
 const KEYBOARD_RESIZE_STEP = 32
 const MIN_BOOKCASE_WIDTH = 520
 
-function rgbToCss(rgbStr, fallback = "255,255,255") {
+const rgbToCss = (rgbStr, fallback = "255,255,255") => {
   const parsed =
     LedsClient.parseColor(rgbStr) || LedsClient.parseColor(fallback)
   if (!parsed) return "rgb(255, 255, 255)"

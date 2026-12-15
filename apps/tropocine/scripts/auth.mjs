@@ -8,7 +8,7 @@ const envPath = fileURLToPath(new URL("../.env", import.meta.url))
 const sampleEnvPath = fileURLToPath(new URL("../.env.sample", import.meta.url))
 
 // Helper to open a URL in the default system browser
-function openBrowser(url) {
+const openBrowser = (url) => {
   const startCmd =
     process.platform === "darwin"
       ? "open"
@@ -21,7 +21,7 @@ function openBrowser(url) {
 }
 
 // Read TMDB_TOKEN from .env file if available
-function readTokenFromEnv() {
+const readTokenFromEnv = () => {
   if (!fs.existsSync(envPath)) return null
   const content = fs.readFileSync(envPath, "utf8")
   const match = content.match(/^TMDB_TOKEN=["']?([^"'\r\n]+)["']?/m)
@@ -29,7 +29,7 @@ function readTokenFromEnv() {
 }
 
 // Save the access token into .env, preserving all existing configurations
-function saveTokenToEnv(token) {
+const saveTokenToEnv = (token) => {
   let content = ""
   if (fs.existsSync(envPath)) {
     content = fs.readFileSync(envPath, "utf8")
@@ -46,7 +46,7 @@ function saveTokenToEnv(token) {
   fs.writeFileSync(envPath, content, "utf8")
 }
 
-async function main() {
+const main = async () => {
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,

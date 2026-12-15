@@ -24,7 +24,7 @@ const MIME_TYPES = {
 }
 
 // Check if client prefers French based on Accept-Language header.
-function prefersFrench(acceptLanguage) {
+const prefersFrench = (acceptLanguage) => {
   if (!acceptLanguage) {
     return false
   }
