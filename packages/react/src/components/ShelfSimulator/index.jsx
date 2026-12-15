@@ -89,7 +89,8 @@ const ShelfSimulatorBody = ({
       const padY =
         parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom)
 
-      const innerWidth = stageEl.clientWidth - padX
+      // Measure panelEl width to avoid scrollbar-induced ResizeObserver loops
+      const innerWidth = panelEl.clientWidth - padX
       let stageHeight = stageEl.clientHeight
 
       // In auto-height mode, use the CSS max-height budget so growth works
@@ -98,12 +99,14 @@ const ShelfSimulatorBody = ({
           window.getComputedStyle(panelEl).maxHeight,
         )
         if (Number.isFinite(maxPanelHeight)) {
-          const chromeHeight = panelEl.offsetHeight - stageEl.offsetHeight
-          stageHeight = Math.max(0, maxPanelHeight - chromeHeight)
+          const panelRect = panelEl.getBoundingClientRect()
+          const stageRect = stageEl.getBoundingClientRect()
+          const chromeHeight = Math.ceil(panelRect.height - stageRect.height)
+          stageHeight = Math.max(0, Math.floor(maxPanelHeight) - chromeHeight)
         }
       }
 
-      const innerHeight = Math.max(0, stageHeight - padY - 1)
+      const innerHeight = Math.max(0, stageHeight - Math.ceil(padY) - 1)
       const fitWidth = Math.min(innerWidth, innerHeight * aspectRatio)
       const nextWidth = Math.max(MIN_CABINET_WIDTH, Math.floor(fitWidth))
       setCabinetWidth((prev) => (prev === nextWidth ? prev : nextWidth))
