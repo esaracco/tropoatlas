@@ -6,8 +6,6 @@
   --shelf-frame-stroke: rgba(255, 255, 255, 0.14);
   --shelf-cavity-top: #0b0e14;
   --shelf-cavity-bottom: #121722;
-  --shelf-strip-bg: #07090d;
-  --shelf-scale-color: rgba(226, 232, 240, 0.58);
 }
 
 [data-theme="light"] .shelf-simulator-panel,
@@ -17,8 +15,6 @@
   --shelf-frame-stroke: rgba(65, 48, 32, 0.35);
   --shelf-cavity-top: #1d222b;
   --shelf-cavity-bottom: #272d38;
-  --shelf-strip-bg: #12151c;
-  --shelf-scale-color: rgba(255, 255, 255, 0.85);
 }
 
 /* Docked collapsible panel below Header */
@@ -278,14 +274,6 @@
   font-size: 11px;
   font-weight: 700;
   fill: var(--tropo-text-muted);
-  user-select: none;
-}
-
-.shelf-scale-labels text {
-  font-size: 8.5px;
-  font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  fill: var(--shelf-scale-color);
   user-select: none;
 }
 

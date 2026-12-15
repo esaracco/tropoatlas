@@ -11,9 +11,8 @@ const INNER_X = CABINET_X + SIDE_WALL
 const INNER_W = CABINET_W - SIDE_WALL * 2
 const TOP_BOARD_H = 10
 const CAVITY_H = 66
-const LED_STRIP_H = 10
 const BOARD_H = 12
-const SHELF_STEP = CAVITY_H + LED_STRIP_H + BOARD_H
+const SHELF_STEP = CAVITY_H + BOARD_H
 const BOTTOM_PAD = 8
 
 // Compute natural aspect ratio (width / height) of the bookcase SVG
@@ -26,7 +25,7 @@ export function getBookcaseAspectRatio(shelves) {
 export function getLedAnchor({ shelfIndex, ledIndex, shelves, ledsPerShelf }) {
   const totalHeight = TOP_BOARD_H + shelves * SHELF_STEP + BOTTOM_PAD
   const x = INNER_X + ((ledIndex + 0.5) / ledsPerShelf) * INNER_W
-  const y = TOP_BOARD_H + shelfIndex * SHELF_STEP + CAVITY_H + LED_STRIP_H / 2
+  const y = TOP_BOARD_H + shelfIndex * SHELF_STEP + CAVITY_H + BOARD_H / 2
   return {
     xPct: (x / VIEW_WIDTH) * 100,
     yPct: (y / totalHeight) * 100,
@@ -364,9 +363,8 @@ export const ShelfBookcaseSvg = ({
       {Array.from({ length: shelves }, (_, shelfIndex) => {
         const cavityTop = TOP_BOARD_H + shelfIndex * SHELF_STEP
         const cavityBottom = cavityTop + CAVITY_H
-        const stripTop = cavityBottom
-        const stripMidY = stripTop + LED_STRIP_H / 2
-        const boardTop = stripTop + LED_STRIP_H
+        const boardTop = cavityBottom
+        const stripMidY = boardTop + BOARD_H / 2
         const shelfLeds = activeLedsByShelf[shelfIndex]
         const shelfBatches = ledBatchesByShelf[shelfIndex]
         const clipId = `${uid}-clip-${shelfIndex}`
@@ -429,24 +427,7 @@ export const ShelfBookcaseSvg = ({
               })}
             </g>
 
-            {/* LED strip diffuser channel directly under the objects */}
-            <rect
-              x={INNER_X}
-              y={stripTop}
-              width={INNER_W}
-              height={LED_STRIP_H}
-              fill="var(--shelf-strip-bg)"
-            />
-            <line
-              x1={INNER_X}
-              y1={stripTop + 0.5}
-              x2={INNER_X + INNER_W}
-              y2={stripTop + 0.5}
-              stroke="rgba(255, 255, 255, 0.08)"
-              strokeWidth={1}
-            />
-
-            {/* Shelf board below LED strip */}
+            {/* Shelf board directly below the objects */}
             <rect
               x={INNER_X}
               y={boardTop}
@@ -462,23 +443,6 @@ export const ShelfBookcaseSvg = ({
               stroke="rgba(255, 255, 255, 0.1)"
               strokeWidth={1}
             />
-
-            {/* Position scale labels on shelf plank */}
-            <g className="shelf-scale-labels" style={{ pointerEvents: "none" }}>
-              <text x={INNER_X + 4} y={boardTop + 9} textAnchor="start">
-                1
-              </text>
-              <text
-                x={INNER_X + INNER_W / 2}
-                y={boardTop + 9}
-                textAnchor="middle"
-              >
-                {Math.ceil(ledsPerShelf / 2)}
-              </text>
-              <text x={INNER_X + INNER_W - 4} y={boardTop + 9} textAnchor="end">
-                {ledsPerShelf}
-              </text>
-            </g>
 
             {/* Visual LED halos and cores batched per layer */}
             <g style={{ pointerEvents: "none" }}>
@@ -571,7 +535,7 @@ export const ShelfBookcaseSvg = ({
                     x={x - 9}
                     y={cavityBottom - 26}
                     width={18}
-                    height={26 + LED_STRIP_H + 6}
+                    height={26 + BOARD_H + 4}
                     fill="transparent"
                   />
                 </g>
