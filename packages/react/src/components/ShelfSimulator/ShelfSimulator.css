@@ -151,14 +151,14 @@
   min-height: 0;
 }
 
-.shelf-bookcase-wrapper {
+.shelf-cabinet-wrapper {
   position: relative;
   width: 100%;
   min-width: 520px;
   margin: 0 auto;
 }
 
-.shelf-bookcase-svg {
+.shelf-cabinet-svg {
   display: block;
   width: 100%;
   height: auto;

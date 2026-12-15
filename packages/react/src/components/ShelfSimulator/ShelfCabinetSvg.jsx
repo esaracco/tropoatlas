@@ -55,8 +55,8 @@ const getCabinetGeometry = (
   }
 }
 
-// Compute natural aspect ratio (width / height) of the bookcase SVG
-export const getBookcaseAspectRatio = (
+// Compute natural aspect ratio (width / height) of the cabinet SVG
+export const getCabinetAspectRatio = (
   shelves,
   ledsPerShelf,
   mediaType = "vinyl",
@@ -260,12 +260,8 @@ const renderMediaItem = (item, cavityBottom, idx) => {
   }
 
   // Book silhouette
-  const transform = item.tiltDeg
-    ? `rotate(${item.tiltDeg} ${item.x + item.width} ${cavityBottom})`
-    : undefined
-
   return (
-    <g key={idx} transform={transform}>
+    <g key={idx}>
       <rect
         x={item.x}
         y={y}
@@ -318,7 +314,7 @@ const renderMediaItem = (item, cavityBottom, idx) => {
   )
 }
 
-export const ShelfBookcaseSvg = ({
+export const ShelfCabinetSvg = ({
   shelves,
   ledsPerShelf,
   compartments = 1,
@@ -406,7 +402,7 @@ export const ShelfBookcaseSvg = ({
 
   return (
     <svg
-      className="shelf-bookcase-svg"
+      className="shelf-cabinet-svg"
       viewBox={`0 0 ${viewWidth} ${totalHeight}`}
       role="img"
       aria-label={t("Virtual shelves")}

@@ -15,18 +15,18 @@ import {
 } from "@tropo/core"
 import { LedsClient } from "@tropo/leds"
 import {
-  ShelfBookcaseSvg,
+  ShelfCabinetSvg,
   getLedAnchor,
-  getBookcaseAspectRatio,
+  getCabinetAspectRatio,
   getScreenLedColors,
-} from "./ShelfBookcaseSvg"
+} from "./ShelfCabinetSvg"
 
 import "./ShelfSimulator.css"
 
 const MIN_PANEL_HEIGHT = 150
 const MAX_PANEL_VIEWPORT_RATIO = 0.8
 const KEYBOARD_RESIZE_STEP = 32
-const MIN_BOOKCASE_WIDTH = 520
+const MIN_CABINET_WIDTH = 520
 
 const rgbToCss = (rgbStr, fallback = "255,255,255") => {
   const parsed =
@@ -63,22 +63,22 @@ const ShelfSimulatorBody = ({
 
   const [hoveredPlace, setHoveredPlace] = useState(null)
   const [popoverCoords, setPopoverCoords] = useState(null)
-  const [bookcaseWidth, setBookcaseWidth] = useState(null)
+  const [cabinetWidth, setCabinetWidth] = useState(null)
   const stageRef = useRef(null)
   const wrapperRef = useRef(null)
 
-  const aspectRatio = getBookcaseAspectRatio(
+  const aspectRatio = getCabinetAspectRatio(
     shelfConfig.shelves,
     shelfConfig.ledsPerShelf,
     mediaType,
     shelfConfig.ledsPerMeter,
   )
 
-  // Scale bookcase proportionally to fill available stage width and height
+  // Scale cabinet proportionally to fill available stage width and height
   useEffect(() => {
     if (isModal) return
 
-    const updateBookcaseWidth = () => {
+    const updateCabinetWidth = () => {
       const stageEl = stageRef.current
       const panelEl = panelRef?.current
       if (!stageEl || !panelEl) return
@@ -105,25 +105,25 @@ const ShelfSimulatorBody = ({
 
       const innerHeight = Math.max(0, stageHeight - padY - 1)
       const fitWidth = Math.min(innerWidth, innerHeight * aspectRatio)
-      const nextWidth = Math.max(MIN_BOOKCASE_WIDTH, Math.floor(fitWidth))
-      setBookcaseWidth((prev) => (prev === nextWidth ? prev : nextWidth))
+      const nextWidth = Math.max(MIN_CABINET_WIDTH, Math.floor(fitWidth))
+      setCabinetWidth((prev) => (prev === nextWidth ? prev : nextWidth))
     }
 
-    updateBookcaseWidth()
+    updateCabinetWidth()
 
     const stageEl = stageRef.current
     const observer =
       typeof ResizeObserver !== "undefined" && stageEl
-        ? new ResizeObserver(updateBookcaseWidth)
+        ? new ResizeObserver(updateCabinetWidth)
         : null
     if (observer && stageEl) {
       observer.observe(stageEl)
     }
-    window.addEventListener("resize", updateBookcaseWidth)
+    window.addEventListener("resize", updateCabinetWidth)
 
     return () => {
       observer?.disconnect()
-      window.removeEventListener("resize", updateBookcaseWidth)
+      window.removeEventListener("resize", updateCabinetWidth)
     }
   }, [isModal, panelRef, hasCustomHeight, aspectRatio])
 
@@ -418,14 +418,14 @@ const ShelfSimulatorBody = ({
         >
           <div
             ref={wrapperRef}
-            className="shelf-bookcase-wrapper"
+            className="shelf-cabinet-wrapper"
             style={
-              !isModal && bookcaseWidth !== null
-                ? { width: `${bookcaseWidth}px` }
+              !isModal && cabinetWidth !== null
+                ? { width: `${cabinetWidth}px` }
                 : undefined
             }
           >
-            <ShelfBookcaseSvg
+            <ShelfCabinetSvg
               shelves={shelfConfig.shelves}
               ledsPerShelf={shelfConfig.ledsPerShelf}
               compartments={shelfConfig.compartments}

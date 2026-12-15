@@ -128,40 +128,15 @@ export const generateShelfItems = ({
     return items
   }
 
-  // Book silhouettes with varied heights, widths and occasional leaning book
-  let leanedCount = 0
+  // Book silhouettes with varied heights and widths
   while (cursor < maxX - 12) {
     const isHardcover = rand() > 0.55
     const width = isHardcover ? 20 + rand() * 16 : 12 + rand() * 10
+    if (cursor + width > maxX) break
+
     const heightRatio = isHardcover ? 0.76 + rand() * 0.16 : 0.62 + rand() * 0.2
     const height = cavityHeight * heightRatio
     const color = BOOK_PALETTE[Math.floor(rand() * BOOK_PALETTE.length)]
-
-    // Add a subtle leaning book near a small gap once per shelf
-    const shouldLean =
-      leanedCount < 1 &&
-      cursor > innerWidth * 0.35 &&
-      cursor < innerWidth * 0.82 &&
-      rand() > 0.9 &&
-      cursor + width + 32 < maxX
-
-    if (shouldLean) {
-      leanedCount += 1
-      items.push({
-        kind: "book",
-        x: cursor + 8,
-        width,
-        height,
-        color,
-        isHardcover,
-        hasBands: isHardcover && rand() > 0.4,
-        tiltDeg: -10,
-      })
-      cursor += width + 28
-      continue
-    }
-
-    if (cursor + width > maxX) break
 
     items.push({
       kind: "book",
@@ -171,7 +146,6 @@ export const generateShelfItems = ({
       color,
       isHardcover,
       hasBands: isHardcover && rand() > 0.35,
-      tiltDeg: 0,
     })
 
     cursor += width + 1.2
