@@ -47,6 +47,7 @@ const ShelfSimulatorBody = ({
   setLastOpenedPlace,
   panelRef = null,
   hasCustomHeight = false,
+  resizeHandlers = null,
   isModal = false,
   onCloseModal,
 }) => {
@@ -485,7 +486,20 @@ const ShelfSimulatorBody = ({
             document.body,
           )}
 
-        <div className="shelf-inspector-bar">
+        <div
+          className={`shelf-inspector-bar${resizeHandlers ? " is-resizable" : ""}`}
+          title={
+            resizeHandlers
+              ? t("Drag to resize, double-click to reset")
+              : undefined
+          }
+          onPointerDown={resizeHandlers?.onPointerDown}
+          onPointerMove={resizeHandlers?.onPointerMove}
+          onPointerUp={resizeHandlers?.onPointerUp}
+          onPointerCancel={resizeHandlers?.onPointerCancel}
+          onLostPointerCapture={resizeHandlers?.onLostPointerCapture}
+          onDoubleClick={resizeHandlers?.onDoubleClick}
+        >
           {inspectedLed ? (
             <div className="shelf-inspector-content">
               <span className="shelf-inspector-location">
@@ -560,6 +574,17 @@ const ShelfSimulatorBody = ({
               {outOfBoundsLabel}
             </span>
           )}
+
+          {resizeHandlers && (
+            <div
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label={t("Drag to resize, double-click to reset")}
+              tabIndex={0}
+              className="shelf-simulator-resize-handle"
+              onKeyDown={resizeHandlers.onKeyDown}
+            />
+          )}
         </div>
       </div>
     </>
@@ -595,6 +620,7 @@ export const ShelfSimulator = ({
 
   const handleResizePointerDown = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return
+    if (e.target.closest("button")) return
     if (!panelRef.current) return
     e.preventDefault()
     setPickerPlace(null)
@@ -629,9 +655,20 @@ export const ShelfSimulator = ({
     setPanelHeight(clampPanelHeight(currentHeight + delta))
   }
 
-  const handleResizeDoubleClick = () => {
+  const handleResizeDoubleClick = (e) => {
+    if (e.target.closest("button")) return
     setPickerPlace(null)
     setPanelHeight(null)
+  }
+
+  const resizeHandlers = {
+    onPointerDown: handleResizePointerDown,
+    onPointerMove: handleResizePointerMove,
+    onPointerUp: handleResizePointerEnd,
+    onPointerCancel: handleResizePointerEnd,
+    onLostPointerCapture: handleResizePointerEnd,
+    onDoubleClick: handleResizeDoubleClick,
+    onKeyDown: handleResizeKeyDown,
   }
 
   // Dismiss any stale multi-item popover when locating an open work
@@ -672,21 +709,7 @@ export const ShelfSimulator = ({
             setLastOpenedPlace={setLastOpenedPlace}
             panelRef={panelRef}
             hasCustomHeight={panelHeight !== null}
-          />
-          <div
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label={t("Drag to resize, double-click to reset")}
-            title={t("Drag to resize, double-click to reset")}
-            tabIndex={0}
-            className="shelf-simulator-resize-handle"
-            onPointerDown={handleResizePointerDown}
-            onPointerMove={handleResizePointerMove}
-            onPointerUp={handleResizePointerEnd}
-            onPointerCancel={handleResizePointerEnd}
-            onLostPointerCapture={handleResizePointerEnd}
-            onKeyDown={handleResizeKeyDown}
-            onDoubleClick={handleResizeDoubleClick}
+            resizeHandlers={resizeHandlers}
           />
         </section>
       )}

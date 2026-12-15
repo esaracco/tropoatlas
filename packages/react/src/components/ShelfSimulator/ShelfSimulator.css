@@ -33,44 +33,6 @@
   user-select: none;
 }
 
-.shelf-simulator-resize-handle {
-  flex-shrink: 0;
-  height: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--tropo-surface-2);
-  cursor: ns-resize;
-  touch-action: none;
-  user-select: none;
-  transition: background-color 0.15s;
-}
-
-.shelf-simulator-resize-handle::before {
-  content: "";
-  width: 36px;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--tropo-border);
-  transition:
-    background-color 0.15s,
-    width 0.15s;
-}
-
-.shelf-simulator-resize-handle:hover,
-.shelf-simulator-resize-handle:focus-visible,
-.shelf-simulator-panel.is-resizing .shelf-simulator-resize-handle {
-  background: var(--tropo-surface-3);
-  outline: none;
-}
-
-.shelf-simulator-resize-handle:hover::before,
-.shelf-simulator-resize-handle:focus-visible::before,
-.shelf-simulator-panel.is-resizing .shelf-simulator-resize-handle::before {
-  background: var(--tropo-accent);
-  width: 48px;
-}
-
 .shelf-simulator-toolbar {
   display: flex;
   align-items: center;
@@ -305,6 +267,7 @@
 
 /* Interactive LED inspector bar */
 .shelf-inspector-bar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -316,6 +279,47 @@
   border-top: 1px solid var(--tropo-border);
   font-size: 0.8rem;
   overflow: hidden;
+}
+
+.shelf-inspector-bar.is-resizable {
+  padding-bottom: 5px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  transition: background-color 0.15s;
+}
+
+.shelf-inspector-bar.is-resizable:hover:not(:has(button:hover)),
+.shelf-simulator-panel.is-resizing .shelf-inspector-bar.is-resizable {
+  background: var(--tropo-surface-3);
+}
+
+.shelf-simulator-resize-handle {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 4px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--tropo-border);
+  border-bottom: 1px solid var(--tropo-border);
+  transition:
+    border-color 0.15s,
+    width 0.15s;
+}
+
+.shelf-simulator-resize-handle:focus-visible {
+  outline: 2px solid var(--tropo-accent);
+  outline-offset: 2px;
+}
+
+.shelf-inspector-bar.is-resizable:hover:not(:has(button:hover))
+  .shelf-simulator-resize-handle,
+.shelf-simulator-resize-handle:focus-visible,
+.shelf-simulator-panel.is-resizing .shelf-simulator-resize-handle {
+  border-color: var(--tropo-accent);
+  width: 40px;
 }
 
 .shelf-inspector-hint {
