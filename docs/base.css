@@ -535,6 +535,14 @@ p {
   animation: galleryFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.gallery-panel.active.slide-next {
+  animation: gallerySlideFromRight 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gallery-panel.active.slide-prev {
+  animation: gallerySlideFromLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .gallery-caption {
   display: none;
 }
@@ -547,6 +555,28 @@ p {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes gallerySlideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gallerySlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -946,5 +976,12 @@ p {
 
   .gallery-viewport {
     max-width: 100%;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .gallery-viewport .mockup-img {
+    -webkit-user-drag: none;
   }
 }
