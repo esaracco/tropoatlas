@@ -66,6 +66,12 @@ export const GenericWorkModal = ({
   const publicRating = plugin?.getPublicRating
     ? plugin.getPublicRating(release)
     : null
+  const supportsPublicRating = Boolean(plugin?.supportsPublicRating?.())
+  const showPublicRatingRow =
+    supportsPublicRating || Boolean(publicRating && publicRating.score > 0)
+  const coverAspectRatio = plugin?.getCoverAspectRatio
+    ? plugin.getCoverAspectRatio()
+    : 1
 
   const [showConfirm, setShowConfirm] = useState(false)
   const pendingActionRef = useRef(null)
@@ -459,7 +465,10 @@ export const GenericWorkModal = ({
         <Modal.Header closeButton>
           <Modal.Title>
             <div className="modal-header-content">
-              <div className="modal-icon">
+              <div
+                className="modal-icon"
+                style={{ "--cover-aspect-ratio": coverAspectRatio }}
+              >
                 <ImageGallery
                   ref={refIG}
                   onClick={handleIGClick}
@@ -527,24 +536,34 @@ export const GenericWorkModal = ({
         <Modal.Body>
           <Table borderless size="sm" className="work-meta-table">
             <tbody>
-              {publicRating && publicRating.score > 0 && (
+              {showPublicRatingRow && (
                 <tr>
                   <th>
                     {t(
-                      publicRating.label ||
+                      publicRating?.label ||
                         terminology.communityRating ||
                         "Community rating",
                     )}
                   </th>
-                  <td
-                    style={{ fontSize: "0.8rem", color: "var(--tropo-text)" }}
-                  >
-                    ★{" "}
-                    {formatRating(
-                      publicRating.score,
-                      publicRating.max === 10 ? 1 : 2,
-                    )}{" "}
-                    / {publicRating.max}
+                  <td className="work-public-rating">
+                    {publicRating && publicRating.score > 0 ? (
+                      <>
+                        ★{" "}
+                        {formatRating(
+                          publicRating.score,
+                          publicRating.max === 10 ? 1 : 2,
+                        )}{" "}
+                        / {publicRating.max}
+                      </>
+                    ) : detailsStatus === "loading" ? (
+                      <span
+                        className="work-skeleton work-skeleton-rating"
+                        role="status"
+                        aria-label={t("Loading details...")}
+                      />
+                    ) : (
+                      <span className="work-rating-empty">—</span>
+                    )}
                   </td>
                 </tr>
               )}

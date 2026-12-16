@@ -8,6 +8,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons"
 import { useCollectionStore } from "@tropo/core"
 
+// Placeholder widths mimicking paragraph lines while loading
+const SKELETON_LINE_WIDTHS = ["100%", "96%", "92%", "98%", "65%"]
+
 export const ExtraTabs = ({ instanceId, detailsState }) => {
   const { t } = useTranslation()
   const work = useCollectionStore((s) => s.items[instanceId])
@@ -39,10 +42,20 @@ export const ExtraTabs = ({ instanceId, detailsState }) => {
         title={t("Description")}
         className="work-description"
       >
-        {loadingDetails && (
-          <div className="description-loading">
-            <Spinner animation="border" size="sm" />
-            <span>{t("Loading details...")}</span>
+        {loadingDetails && !work.description && (
+          <div
+            className="work-skeleton-lines"
+            role="status"
+            aria-label={t("Loading details...")}
+          >
+            {SKELETON_LINE_WIDTHS.map((width, idx) => (
+              <span
+                key={idx}
+                className="work-skeleton work-skeleton-line"
+                style={{ width }}
+                aria-hidden="true"
+              />
+            ))}
           </div>
         )}
         {detailsOffline && !work.description && (
@@ -100,7 +113,16 @@ export const ExtraTabs = ({ instanceId, detailsState }) => {
             {work.description}
           </div>
         )}
-        {work.description && sourceInfo && (
+        {work.description && loadingDetails && (
+          <div
+            className="description-source description-enriching"
+            role="status"
+          >
+            <Spinner animation="border" size="sm" />
+            <span>{t("Loading details...")}</span>
+          </div>
+        )}
+        {work.description && !loadingDetails && sourceInfo && (
           <div className="description-source">
             <a
               href={sourceInfo.url}

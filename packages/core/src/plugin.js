@@ -213,6 +213,15 @@ export class BasePlugin {
   }
 
   /**
+   * Return whether the provider exposes public or community item ratings.
+   * Defaults to false.
+   * @returns {boolean}
+   */
+  supportsPublicRating() {
+    return false
+  }
+
+  /**
    * Return normalized public or community rating for an item.
    * @param {Object} item - Collection item.
    * @returns {{ score: number, max: number, label?: string }|null}

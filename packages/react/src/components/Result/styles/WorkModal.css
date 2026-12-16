@@ -55,6 +55,7 @@
 
 .WorkModal .modal-icon {
   width: 120px;
+  min-height: calc(120px * var(--cover-aspect-ratio, 1));
   flex-shrink: 0;
   text-align: center;
 }
@@ -135,6 +136,7 @@
 
 .WorkModal .tab-pane {
   padding: 12px;
+  min-height: 180px;
 }
 
 .WorkModal .work-meta-table {
@@ -157,6 +159,15 @@
 .WorkModal .work-meta-table td {
   vertical-align: middle;
   padding: 6px 0;
+}
+
+.WorkModal .work-public-rating {
+  font-size: 0.8rem;
+  color: var(--tropo-text);
+}
+
+.WorkModal .work-rating-empty {
+  color: var(--tropo-text-muted);
 }
 
 .WorkModal .genre-tag {
@@ -333,24 +344,76 @@
   opacity: 0.8;
 }
 
-/* Tracks asynchronous loading indicator */
-.WorkModal .description-loading {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0.75rem 0;
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
-  background: var(--tropo-surface-2);
-  border: 1px solid var(--tropo-border);
-  color: var(--tropo-text);
-  font-size: 0.85rem;
-  font-weight: 500;
+/* Animated skeleton placeholders for asynchronous item details */
+@keyframes work-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
 }
 
-.WorkModal .description-loading .spinner-border {
-  color: var(--tropo-accent, #0ea5e9);
+.WorkModal .work-skeleton {
+  display: inline-block;
+  border-radius: 4px;
+  background-color: var(--tropo-surface-3);
+  animation: work-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .WorkModal .work-skeleton {
+    animation: none;
+    opacity: 0.65;
+  }
+}
+
+.WorkModal .work-skeleton-rating {
+  width: 68px;
+  height: 14px;
+  vertical-align: middle;
+}
+
+.WorkModal .work-skeleton-tracks {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.WorkModal .work-skeleton-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 6px;
+}
+
+.WorkModal .work-skeleton-track-pos {
+  width: 1.5rem;
+  height: 12px;
   flex-shrink: 0;
+}
+
+.WorkModal .work-skeleton-track-title {
+  height: 12px;
+}
+
+.WorkModal .work-skeleton-track-dur {
+  width: 2.5rem;
+  height: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.WorkModal .work-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.WorkModal .work-skeleton-line {
+  height: 13px;
 }
 
 /* Contextual notice for approximate or related Wikipedia descriptions */
@@ -433,6 +496,25 @@
   opacity: 0.8;
 }
 
+.WorkModal .description-enriching {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--tropo-text-muted);
+  font-style: italic;
+}
+
+.WorkModal .description-enriching .spinner-border {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-width: 0.14em;
+  color: var(--tropo-accent, #0ea5e9);
+  flex-shrink: 0;
+}
+
 /* Footer layout with provider link, item navigation and actions */
 .WorkModal .work-modal-footer {
   display: flex;
@@ -491,6 +573,7 @@
 @media (max-width: 575.98px) {
   .WorkModal .modal-icon {
     width: 90px;
+    min-height: calc(90px * var(--cover-aspect-ratio, 1));
   }
 
   .WorkModal .work-meta-table tbody,

@@ -1,6 +1,6 @@
 import React from "react"
 import { useTranslation } from "react-i18next"
-import { Tabs, Tab, Spinner, Button } from "react-bootstrap"
+import { Tabs, Tab, Button } from "react-bootstrap"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faInfoCircle,
@@ -8,6 +8,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons"
 import { useCollectionStore } from "@tropo/core"
 import processString from "react-process-string"
+
+// Placeholder widths mimicking varied track title lengths while loading
+const SKELETON_TRACK_WIDTHS = ["58%", "72%", "46%", "65%", "52%", "60%"]
 
 const getTracks = (tracklist, prefix = "track") => {
   if (!tracklist || !Array.isArray(tracklist) || tracklist.length === 0) {
@@ -130,17 +133,24 @@ export const ExtraTabs = ({ instanceId, detailsState }) => {
           : "work-infos"
       }
     >
-      {renderedNotes && (
-        <Tab eventKey="work-infos" title={t("Info")} className="work-infos">
-          {renderedNotes}
-        </Tab>
-      )}
       <Tab eventKey="work-tracks" title={t("Tracks")} className="work-tracks">
         {loadingDetails && (
-          <div className="description-loading">
-            <Spinner animation="border" size="sm" />
-            <span>{t("Loading details...")}</span>
-          </div>
+          <ul
+            className="work-skeleton-tracks"
+            role="status"
+            aria-label={t("Loading details...")}
+          >
+            {SKELETON_TRACK_WIDTHS.map((width, idx) => (
+              <li key={idx} className="work-skeleton-track" aria-hidden="true">
+                <span className="work-skeleton work-skeleton-track-pos" />
+                <span
+                  className="work-skeleton work-skeleton-track-title"
+                  style={{ width }}
+                />
+                <span className="work-skeleton work-skeleton-track-dur" />
+              </li>
+            ))}
+          </ul>
         )}
         {detailsOffline && (
           <div className="description-notice">
@@ -190,6 +200,11 @@ export const ExtraTabs = ({ instanceId, detailsState }) => {
           )}
         {renderedTracks && <ul>{renderedTracks}</ul>}
       </Tab>
+      {renderedNotes && (
+        <Tab eventKey="work-infos" title={t("Info")} className="work-infos">
+          {renderedNotes}
+        </Tab>
+      )}
     </Tabs>
   )
 }

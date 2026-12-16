@@ -410,6 +410,11 @@ export class TMDBPlugin extends BasePlugin {
     return 1.5
   }
 
+  // TMDB provides public community ratings for movies
+  supportsPublicRating() {
+    return true
+  }
+
   // Return TMDB public community rating (scale of 10)
   getPublicRating(item) {
     if (item?.vote_average > 0) {

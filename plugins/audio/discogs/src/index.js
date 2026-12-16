@@ -520,6 +520,11 @@ export class DiscogsPlugin extends BasePlugin {
     return false
   }
 
+  // Discogs provides community ratings via release and master details
+  supportsPublicRating() {
+    return true
+  }
+
   // Return Discogs public community rating (scale of 5)
   getPublicRating(item) {
     if (item?.community_rating > 0) {
