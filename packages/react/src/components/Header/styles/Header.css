@@ -149,6 +149,10 @@
     padding: 5px 10px;
   }
 
+  .navbar.bg-dark .HeaderButton.has-clear .header-btn-main {
+    padding-right: 2px;
+  }
+
   .navbar.bg-dark .search-close-btn {
     font-size: 0.85rem !important;
     padding: 6px 10px !important;
