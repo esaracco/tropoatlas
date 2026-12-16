@@ -66,9 +66,16 @@ export const GenericWorkModal = ({
   const publicRating = plugin?.getPublicRating
     ? plugin.getPublicRating(release)
     : null
+  const formattedPublicRating =
+    publicRating && publicRating.score > 0
+      ? `${formatRating(
+          publicRating.score,
+          publicRating.max === 10 ? 1 : 2,
+        )} / ${publicRating.max}`
+      : null
   const supportsPublicRating = Boolean(plugin?.supportsPublicRating?.())
   const showPublicRatingRow =
-    supportsPublicRating || Boolean(publicRating && publicRating.score > 0)
+    supportsPublicRating || Boolean(formattedPublicRating)
   const coverAspectRatio = plugin?.getCoverAspectRatio
     ? plugin.getCoverAspectRatio()
     : 1
@@ -546,15 +553,29 @@ export const GenericWorkModal = ({
                     )}
                   </th>
                   <td className="work-public-rating">
-                    {publicRating && publicRating.score > 0 ? (
-                      <>
-                        ★{" "}
-                        {formatRating(
-                          publicRating.score,
-                          publicRating.max === 10 ? 1 : 2,
-                        )}{" "}
-                        / {publicRating.max}
-                      </>
+                    {formattedPublicRating ? (
+                      <span
+                        className="work-public-rating-value"
+                        title={formattedPublicRating}
+                      >
+                        <span
+                          className="work-public-rating-stars"
+                          aria-hidden="true"
+                        >
+                          <Rating
+                            readonly
+                            allowFraction
+                            allowTitleTag={false}
+                            size={16}
+                            initialValue={
+                              (publicRating.score / publicRating.max) * 5
+                            }
+                          />
+                        </span>
+                        <span className="work-public-rating-score">
+                          {formattedPublicRating}
+                        </span>
+                      </span>
                     ) : detailsStatus === "loading" ? (
                       <span
                         className="work-skeleton work-skeleton-rating"
