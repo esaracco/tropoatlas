@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useMemo } from "react"
 import { useCollectionStore, normalize } from "@tropo/core"
-import { ProgressBar } from "react-bootstrap"
+import { ProgressBar, Button } from "react-bootstrap"
 import { VirtuosoGrid } from "react-virtuoso"
 
 import { WorkCard } from "./WorkCard"
@@ -11,7 +11,11 @@ import ScrollButton from "../../ScrollButton/index.jsx"
 import { useAppStore } from "@tropo/core"
 import { useTranslation } from "react-i18next"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faSync } from "@fortawesome/free-solid-svg-icons"
+import {
+  faSync,
+  faSearch,
+  faRotateLeft,
+} from "@fortawesome/free-solid-svg-icons"
 
 import "./Result.css"
 
@@ -34,8 +38,8 @@ const MIN_VIEWPORT_WIDTH = 360
 const MAX_VIEWPORT_WIDTH = 1400
 
 const GRID_COMPONENTS = {
-  Header: () => <div style={{ height: "8px", width: "100%" }} />,
-  Footer: () => <div style={{ height: "8px", width: "100%" }} />,
+  Header: () => <div style={{ height: "4px", width: "100%" }} />,
+  Footer: () => <div style={{ height: "4px", width: "100%" }} />,
   List: GridList,
 }
 
@@ -58,6 +62,7 @@ export const Result = ({
   const activeInstanceId = useAppStore((s) => s.activeWorkId)
   const setActiveInstanceId = useAppStore((s) => s.setActiveWorkId)
   const searchStr = useAppStore((s) => s.searchStr)
+  const setSearchStr = useAppStore((s) => s.setSearchStr)
   const isSyncing = useAppStore((s) => s.isSyncing)
   const progress = useAppStore((s) => s.progress)
   const setDisplayCount = useAppStore((s) => s.setDisplayCount)
@@ -68,6 +73,7 @@ export const Result = ({
   const setCategories = useCollectionStore((s) => s.setCategories)
   const setCreators = useCollectionStore((s) => s.setCreators)
   const setFormats = useCollectionStore((s) => s.setFormats)
+  const clearFilters = useCollectionStore((s) => s.clearFilters)
 
   const selected = useCollectionStore((s) => s.selected)
   const releases = useCollectionStore((s) => s.items)
@@ -349,7 +355,7 @@ export const Result = ({
   ])
 
   // Interpolate target card width between narrow and wide viewports
-  const availableWidth = winWidth - scrollbarWidth - 1
+  const availableWidth = Math.max(0, winWidth - scrollbarWidth - 1)
   const ratio = Math.min(
     1,
     Math.max(
@@ -362,7 +368,30 @@ export const Result = ({
     MIN_TARGET_CARD_WIDTH +
     ratio * (MAX_TARGET_CARD_WIDTH - MIN_TARGET_CARD_WIDTH)
   const itemsPerRow = Math.max(2, Math.round(availableWidth / targetCardWidth))
-  const cardWidth = availableWidth / itemsPerRow
+  const cellWidth = availableWidth / itemsPerRow
+  const cardGap = winWidth < 576 ? 4 : 6
+  const cardWidth = Math.max(0, cellWidth - cardGap * 2)
+
+  const showEmptyState =
+    !isSyncing && result.length === 0 && Object.keys(releases).length > 0
+
+  const onClearAllFilters = () => {
+    clearFilters()
+    setSearchStr("")
+  }
+
+  const activeIndex = activeInstanceId
+    ? result.findIndex((r) => String(r.id) === String(activeInstanceId))
+    : -1
+  const prevWorkId = activeIndex > 0 ? result[activeIndex - 1].id : null
+  const nextWorkId =
+    activeIndex !== -1 && activeIndex < result.length - 1
+      ? result[activeIndex + 1].id
+      : null
+  const navPosition =
+    activeIndex !== -1 && result.length > 1
+      ? { current: activeIndex + 1, total: result.length }
+      : null
 
   // RENDER
   return (
@@ -379,6 +408,13 @@ export const Result = ({
           key={activeInstanceId}
           instanceId={activeInstanceId}
           onClose={() => setActiveInstanceId(null)}
+          onNavigatePrev={
+            prevWorkId ? () => setActiveInstanceId(prevWorkId) : null
+          }
+          onNavigateNext={
+            nextWorkId ? () => setActiveInstanceId(nextWorkId) : null
+          }
+          navPosition={navPosition}
         />
       )}
       <div className="Result">
@@ -408,42 +444,73 @@ export const Result = ({
             </div>
           </div>
         )}
-        <VirtuosoGrid
-          ref={virtuosoRef}
-          scrollerRef={(el) => (scrollerRef.current = el)}
-          style={{
-            height: "100%",
-            width: "100%",
-            overflowAnchor: "none",
-            overflowX: "hidden",
-          }}
-          totalCount={result.length}
-          components={GRID_COMPONENTS}
-          itemContent={(index) => {
-            const item = result[index]
-            return (
-              <WorkCard
-                plugin={plugin}
-                placeholder={placeholder}
-                key={item.id}
-                setActiveInstanceId={setActiveInstanceId}
-                instanceid={item.id}
-                img={item.cover || placeholder}
-                cardWidth={cardWidth}
-                creator={item.creator}
-                year={item.year}
-                title={item.title}
-                format={item.format}
-              />
-            )
-          }}
-        />
-        <ScrollButton
-          onScrollToTop={() =>
-            virtuosoRef.current?.scrollToIndex({ index: 0, behavior: "smooth" })
-          }
-          scrollerRef={scrollerRef}
-        />
+        {showEmptyState ? (
+          <div className="result-empty-state">
+            <div className="result-empty-icon">
+              <FontAwesomeIcon icon={faSearch} />
+            </div>
+            <h4 className="result-empty-title">{t("No result")}</h4>
+            <p className="result-empty-subtitle">
+              {t("Try adjusting or clearing your active filters.")}
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              className="result-empty-reset"
+              onClick={onClearAllFilters}
+            >
+              <FontAwesomeIcon icon={faRotateLeft} />
+              <span>{t("Clear all filters")}</span>
+            </Button>
+          </div>
+        ) : (
+          <>
+            <VirtuosoGrid
+              ref={virtuosoRef}
+              scrollerRef={(el) => (scrollerRef.current = el)}
+              style={{
+                height: "100%",
+                width: "100%",
+                overflowAnchor: "none",
+                overflowX: "hidden",
+              }}
+              totalCount={result.length}
+              components={GRID_COMPONENTS}
+              itemContent={(index) => {
+                const item = result[index]
+                return (
+                  <div
+                    className="work-grid-cell"
+                    style={{ width: cellWidth, padding: cardGap }}
+                  >
+                    <WorkCard
+                      plugin={plugin}
+                      placeholder={placeholder}
+                      key={item.id}
+                      setActiveInstanceId={setActiveInstanceId}
+                      instanceid={item.id}
+                      img={item.cover || placeholder}
+                      cardWidth={cardWidth}
+                      creator={item.creator}
+                      year={item.year}
+                      title={item.title}
+                      format={item.format}
+                    />
+                  </div>
+                )
+              }}
+            />
+            <ScrollButton
+              onScrollToTop={() =>
+                virtuosoRef.current?.scrollToIndex({
+                  index: 0,
+                  behavior: "smooth",
+                })
+              }
+              scrollerRef={scrollerRef}
+            />
+          </>
+        )}
       </div>
     </>
   )

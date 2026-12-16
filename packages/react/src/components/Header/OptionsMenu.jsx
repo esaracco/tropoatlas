@@ -190,7 +190,7 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
 
           <Dropdown.Divider />
 
-          <div className="px-3 py-1 d-flex align-items-center justify-content-between gap-3">
+          <div className="px-3 py-2 d-flex flex-column gap-2">
             <span className="options-menu-theme-label d-flex align-items-center gap-2">
               <FontAwesomeIcon icon={faPalette} className="options-menu-icon" />
               <span>{t("Theme")}</span>
@@ -198,7 +198,7 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
             <ThemeSelector title={t("Theme")} ariaLabel={t("Change theme")} />
           </div>
 
-          <div className="px-3 py-1 d-flex align-items-center justify-content-between gap-3">
+          <div className="px-3 py-2 d-flex align-items-center justify-content-between gap-3">
             <span className="options-menu-language-label d-flex align-items-center gap-2">
               <FontAwesomeIcon
                 icon={faLanguage}

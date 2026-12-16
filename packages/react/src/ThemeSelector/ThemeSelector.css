@@ -1,36 +1,64 @@
 /* ── ThemeSelector ────────────────────────────────────────── */
-/* Requires --tropo-accent, --tropo-accent-hover, --tropo-surface
-   to be defined in the consuming app's theme CSS. */
-
 .ThemeSelector {
-  cursor: pointer;
-  margin-right: 4px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: transform 0.2s;
-  user-select: none;
   display: flex;
   align-items: center;
-  align-self: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  user-select: none;
 }
 
-.ThemeSelector-dot {
-  display: block;
-  width: 20px;
-  height: 20px;
+.ThemeSelector-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border-radius: 50%;
-  background: var(--tropo-accent);
-  box-shadow:
-    0 0 0 2px var(--tropo-surface),
-    0 0 0 3px var(--tropo-accent);
+  border: 2px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
   transition:
-    box-shadow 0.2s,
-    transform 0.2s;
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.ThemeSelector:hover .ThemeSelector-dot {
-  transform: scale(1.2);
+.ThemeSelector-swatch:hover {
+  transform: scale(1.15);
+}
+
+.ThemeSelector-swatch.is-active {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 2px var(--tropo-surface-2),
+    0 0 0 4px var(--tropo-text);
+}
+
+[data-theme="light"] .ThemeSelector-swatch.is-active {
   box-shadow:
     0 0 0 2px var(--tropo-surface),
-    0 0 0 4px var(--tropo-accent-hover);
+    0 0 0 4px var(--tropo-text);
+}
+
+/* Swatch colors matching --tropo-accent in packages/react/src/themes.css */
+.ThemeSelector-swatch--dark {
+  background: #64748b;
+}
+
+.ThemeSelector-swatch--light {
+  background: #3b82f6;
+}
+
+.ThemeSelector-swatch--orange {
+  background: #ff8c00;
+}
+
+.ThemeSelector-swatch--blue {
+  background: #0ea5e9;
+}
+
+.ThemeSelector-swatch--purple {
+  background: #a855f7;
+}
+
+.ThemeSelector-swatch--green {
+  background: #22c55e;
 }

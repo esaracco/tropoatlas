@@ -26,7 +26,9 @@ const InfoModal = ({
         {children}
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onHide}>{t("Close")}</Button>
+        <Button variant="secondary" onClick={onHide}>
+          {t("Close")}
+        </Button>
       </Modal.Footer>
     </Modal>
   )

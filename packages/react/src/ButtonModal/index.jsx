@@ -1,5 +1,7 @@
 import React from "react"
 import { Modal, Button } from "react-bootstrap"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import { faTimes } from "@fortawesome/free-solid-svg-icons"
 
 import Checkbox from "../Checkbox"
 import SortControl from "../SortControl"
@@ -22,35 +24,42 @@ const ButtonModal = ({
   sort,
   onSortChange,
 }) => {
+  const isCheckbox = type === "checkbox"
+
   // RENDER
   return (
     <Modal
       show={show}
       onHide={onHide}
       scrollable
-      size="lg"
-      className="ButtonModal"
-      fullscreen={type === "checkbox" ? "sm-down" : undefined}
+      centered={!isCheckbox}
+      size={isCheckbox ? "lg" : "sm"}
+      className={`ButtonModal${isCheckbox ? " is-checkbox" : " is-sort"}`}
+      fullscreen={isCheckbox ? "sm-down" : undefined}
     >
-      <Modal.Header closeButton className="position-relative">
+      <Modal.Header closeButton>
         <Modal.Title>{label}</Modal.Title>
-        {type === "checkbox" && activeFilters.length > 0 && (
-          <div className="cancel-box">
-            {activeFilters.map((filter) => (
-              <Button
-                key={filter.id}
-                variant="primary"
-                onClick={filter.onReset}
-              >
-                {filter.label}
-                <span>&times;</span>
-              </Button>
-            ))}
-          </div>
-        )}
       </Modal.Header>
+      {isCheckbox && activeFilters.length > 0 && (
+        <div className="button-modal-active-bar">
+          {activeFilters.map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              className="button-modal-reset-chip"
+              onClick={filter.onReset}
+            >
+              <span>{filter.label}</span>
+              <FontAwesomeIcon
+                icon={faTimes}
+                className="button-modal-reset-icon"
+              />
+            </button>
+          ))}
+        </div>
+      )}
       <Modal.Body>
-        {type === "checkbox" && (
+        {isCheckbox && (
           <Checkbox
             items={content}
             selected={selected ? selected[stype] : []}
@@ -67,7 +76,9 @@ const ButtonModal = ({
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onHide}>{closeLabel}</Button>
+        <Button variant="secondary" onClick={onHide}>
+          {closeLabel}
+        </Button>
       </Modal.Footer>
     </Modal>
   )

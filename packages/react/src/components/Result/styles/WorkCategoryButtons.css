@@ -70,6 +70,15 @@
 .category-input-group .category-icon-addon ~ .tagify {
   width: auto !important;
   flex: 1 1 auto !important;
+  min-height: 34px;
   border-radius: 0 5px 5px 0 !important;
-  border: none;
+  border: 1px solid var(--tropo-border) !important;
+  border-left: none !important;
+  align-items: center;
+}
+
+@media (max-width: 575.98px) {
+  .category-input-group .category-icon-addon ~ .tagify {
+    min-height: 40px;
+  }
 }

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react"
+import { useTranslation } from "react-i18next"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faArrowCircleUp } from "@fortawesome/free-solid-svg-icons"
+import { faArrowUp } from "@fortawesome/free-solid-svg-icons"
 
 import "./ScrollButton.css"
 
 // COMPONENT ScrollButton
 const ScrollButton = ({ scrollerRef, onScrollToTop }) => {
+  const { t } = useTranslation()
   const [display, setDisplay] = useState(false)
 
   // METHOD scrollToTop()
@@ -35,14 +37,17 @@ const ScrollButton = ({ scrollerRef, onScrollToTop }) => {
 
   // RENDER
   return (
-    <div
-      className={`d-flex justify-content-center ScrollButtonWrapper ${
-        display ? "visible" : ""
-      }`}
-    >
-      <div className="ScrollButton" style={{ pointerEvents: "auto" }}>
-        <FontAwesomeIcon icon={faArrowCircleUp} onClick={scrollToTop} />
-      </div>
+    <div className={`ScrollButtonWrapper${display ? " visible" : ""}`}>
+      <button
+        type="button"
+        className="ScrollButton"
+        onClick={scrollToTop}
+        title={t("Back to top")}
+        aria-label={t("Back to top")}
+        tabIndex={display ? 0 : -1}
+      >
+        <FontAwesomeIcon icon={faArrowUp} />
+      </button>
     </div>
   )
 }

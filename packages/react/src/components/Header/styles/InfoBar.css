@@ -3,19 +3,23 @@
   flex-shrink: 0;
   width: 100%;
   z-index: 1020;
-  font-size: 0.72rem;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
   background: var(--tropo-surface-2);
   border-top: 1px solid var(--tropo-border);
   /* Include iOS safe area bottom inset to avoid home indicator overlap */
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) 12px;
   color: var(--tropo-text-muted);
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
-  text-align: center;
   transition:
     color 0.3s,
     background 0.3s;
+  min-height: 32px;
 }
 
 .InfoBar b {
@@ -30,13 +34,156 @@
   font-weight: 600;
 }
 
-.InfoBar .offline-badge {
-  font-size: 0.75rem;
+.InfoBar .infobar-summary,
+.InfoBar .infobar-sort {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.InfoBar .infobar-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.InfoBar .infobar-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tropo-text);
+  font-weight: 600;
+  font-size: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.InfoBar .infobar-sort-btn:hover,
+.InfoBar .infobar-sort-btn:focus-visible {
+  background: var(--tropo-surface);
+  border-color: var(--tropo-border);
+}
+
+.InfoBar .infobar-sort-icon {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.InfoBar .infobar-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 1px 0;
+}
+
+.InfoBar .infobar-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.InfoBar .infobar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  max-width: 160px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--tropo-border);
+  background: var(--tropo-surface);
+  color: var(--tropo-text);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.InfoBar .infobar-chip:hover,
+.InfoBar .infobar-chip:focus-visible {
+  border-color: var(--tropo-accent);
+  background: var(--tropo-surface-3);
+}
+
+.InfoBar .infobar-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.InfoBar .infobar-chip-icon {
+  font-size: 0.8em;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.InfoBar .infobar-chip-remove {
+  font-size: 0.85em;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.InfoBar .infobar-chip:hover .infobar-chip-remove {
+  opacity: 1;
+}
+
+.InfoBar .infobar-chip-clear {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--tropo-text-muted);
+}
+
+.InfoBar .infobar-chip-clear:hover {
   color: var(--tropo-danger-text);
-  font-weight: bold;
+  border-color: var(--tropo-danger-border);
+  background: var(--tropo-danger-bg);
+}
+
+.InfoBar.noresult .infobar-chip {
+  border-color: var(--tropo-danger-border);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--tropo-danger-text);
+}
+
+.InfoBar .offline-badge {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  color: var(--tropo-danger-text);
+  font-weight: 700;
   background: var(--tropo-danger-bg);
   border: 1px solid var(--tropo-danger-border);
-  border-radius: 4px;
-  padding: 1px 6px;
-  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .InfoBar {
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
+  }
+
+  .InfoBar .infobar-chips {
+    flex: 1 1 auto;
+  }
+
+  .InfoBar .infobar-sort {
+    margin-left: auto;
+  }
 }

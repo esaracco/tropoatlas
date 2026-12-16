@@ -1,40 +1,54 @@
-.ButtonModal .cancel-box {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+.ButtonModal .button-modal-active-bar {
   display: flex;
-  bottom: 2px;
-  gap: 2px;
-  max-width: 90%;
-  overflow-x: auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--tropo-surface-2);
+  border-bottom: 1px solid var(--tropo-border);
 }
 
-.ButtonModal .cancel-box button {
+.ButtonModal .button-modal-reset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.8rem;
-  padding: 2px 8px;
-  background: var(--tropo-surface) !important;
-  border: 1px solid var(--tropo-border) !important;
-  color: var(--tropo-text) !important;
-  border-radius: 5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  background: var(--tropo-surface);
+  border: 1px solid var(--tropo-border);
+  color: var(--tropo-text);
+  border-radius: 999px;
+  cursor: pointer;
   transition:
-    background 0.15s,
+    background-color 0.15s,
     border-color 0.15s;
 }
 
-.ButtonModal .cancel-box button:hover {
-  background: var(--tropo-surface-2) !important;
-  border-color: var(--tropo-accent) !important;
+.ButtonModal .button-modal-reset-chip:hover,
+.ButtonModal .button-modal-reset-chip:focus-visible {
+  background: var(--tropo-surface-3);
+  border-color: var(--tropo-accent);
 }
 
-.ButtonModal .cancel-box button span {
-  margin-left: 4px;
-  font-size: 14px;
+.ButtonModal .button-modal-reset-icon {
+  font-size: 0.85em;
   opacity: 0.7;
 }
 
+.ButtonModal .button-modal-reset-chip:hover .button-modal-reset-icon {
+  opacity: 1;
+}
+
 .ButtonModal .modal-body {
-  padding-top: 0;
-  padding-bottom: 0;
+  padding: 0;
   background: var(--tropo-surface);
   overscroll-behavior: contain;
+}
+
+.ButtonModal.is-sort .modal-dialog {
+  max-width: 360px;
+  width: calc(100% - 1.5rem);
+  margin-left: auto;
+  margin-right: auto;
 }

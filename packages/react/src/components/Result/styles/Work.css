@@ -1,27 +1,36 @@
 .Work {
   position: relative;
-  float: left;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   cursor: pointer;
   background: var(--tropo-item-card);
-  border: 1px solid var(--tropo-border-light);
+  border: 1px solid var(--tropo-border);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   transition:
-    transform 0.2s ease-out,
-    box-shadow 0.2s ease-out,
-    border-color 0.2s;
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out,
+    border-color 0.18s;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .Work:hover {
-    transform: translateY(-4px) scale(1.02);
-    box-shadow: 0 10px 20px -4px rgba(0, 0, 0, 0.5);
-    border-color: var(--tropo-border);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.45);
+    border-color: var(--tropo-accent);
     z-index: 10;
   }
+}
+
+.Work:active {
+  transform: scale(0.98);
+}
+
+.Work:focus-visible {
+  outline: 2px solid var(--tropo-accent);
+  outline-offset: 2px;
+  z-index: 10;
 }
 
 .Work .work-cover-wrapper {

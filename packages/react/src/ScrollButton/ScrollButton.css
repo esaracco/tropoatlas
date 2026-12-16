@@ -1,29 +1,65 @@
 .ScrollButtonWrapper {
   position: absolute;
-  bottom: 20px;
-  left: 0;
-  right: 0;
+  right: 16px;
+  bottom: 16px;
   z-index: 1010;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s;
+  transform: translateY(10px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
 .ScrollButtonWrapper.visible {
-  opacity: 0.8;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ScrollButtonWrapper.visible .ScrollButton {
+  pointer-events: auto;
 }
 
 .ScrollButton {
-  font-size: 3rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--tropo-accent);
+  background: var(--tropo-surface-3);
+  color: var(--tropo-text);
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  color: var(--tropo-footer-btn);
-  transition: color 0.3s;
+  pointer-events: none;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.7),
+    0 2px 8px rgba(0, 0, 0, 0.5),
+    0 0 14px var(--tropo-accent-subtle);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s,
+    transform 0.15s;
 }
 
-.ScrollButton .fa-circle-arrow-up {
-  filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.6));
+[data-theme="light"] .ScrollButton {
+  background: var(--tropo-surface);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.14);
 }
 
-.ScrollButton:hover {
-  color: var(--tropo-accent-hover);
+.ScrollButton:hover,
+.ScrollButton:focus-visible {
+  background: var(--tropo-accent);
+  border-color: var(--tropo-accent);
+  color: var(--tropo-bg);
+  transform: translateY(-2px);
+}
+
+.ScrollButton:active {
+  transform: scale(0.95);
 }

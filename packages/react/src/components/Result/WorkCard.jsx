@@ -71,6 +71,14 @@ export const WorkCard = ({
     setActiveInstanceId(targetInstanceId)
   }
 
+  // Open work modal with Enter or Space key for keyboard navigation
+  const onKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault()
+      setActiveInstanceId(instanceid)
+    }
+  }
+
   const retryImageLoad = async () => {
     toast.dismiss(`imageLoadingError-${instanceid}`)
     setLoader(true)
@@ -140,7 +148,10 @@ export const WorkCard = ({
   return (
     <div
       className={`Work${loader ? " is-loading" : ""}`}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={onKeyDown}
       style={{ width: cardWidth }}
       data-instanceid={instanceid}
     >

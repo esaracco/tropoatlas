@@ -1,50 +1,136 @@
-/* ── HeaderButton ─────────────────────────────────────────── */
+/* ── HeaderButton (Pills & Ghost controls) ────────────────── */
 .HeaderButton {
   position: relative;
-  margin-right: 4px;
-  background: var(--tropo-accent-subtle) !important;
-  border: 1px solid var(--tropo-border) !important;
-  color: var(--tropo-text-muted) !important;
-  font-size: 0.8rem !important;
-  padding: 4px 10px !important;
-  border-radius: 6px !important;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--tropo-border);
+  color: var(--tropo-text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
   transition:
-    background 0.18s,
+    background-color 0.18s,
     border-color 0.18s,
     color 0.18s;
-  white-space: nowrap;
 }
 
-.HeaderButton:hover,
-.HeaderButton:focus-visible {
-  background: var(--tropo-accent-subtle) !important;
-  border-color: var(--tropo-accent) !important;
-  color: var(--tropo-text) !important;
+.HeaderButton:hover {
+  background: var(--tropo-surface-2);
+  border-color: var(--tropo-text-faint);
+  color: var(--tropo-text);
 }
 
-.HeaderButton:active {
-  filter: brightness(1.2);
+.HeaderButton.is-active {
+  background: var(--tropo-accent-subtle);
+  border-color: var(--tropo-accent);
+  color: var(--tropo-text);
 }
 
-/* Active-filter dot on individual buttons */
-.HeaderButton .selected-mark {
-  position: absolute;
-  right: 5px;
-  top: 5px;
-  background: var(--tropo-dot);
-  height: 6px;
-  width: 6px;
+.HeaderButton.is-active:hover {
+  background: var(--tropo-accent-subtle);
+  border-color: var(--tropo-accent-hover);
+}
+
+/* Ghost variant (used for Sort and secondary icon actions) */
+.HeaderButton--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.HeaderButton--ghost:hover {
+  border-color: transparent;
+  background: var(--tropo-accent-subtle);
+}
+
+.HeaderButton .header-btn-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.25;
+  border-radius: 999px;
+  cursor: pointer;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.HeaderButton.has-clear .header-btn-main {
+  padding-right: 6px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.HeaderButton .header-btn-main:active {
+  opacity: 0.85;
+}
+
+.HeaderButton .header-btn-icon {
+  font-size: 0.85em;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.HeaderButton .header-btn-chevron {
+  font-size: 0.7em;
+  opacity: 0.65;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+
+.HeaderButton:hover .header-btn-chevron {
+  opacity: 1;
+}
+
+.HeaderButton .header-btn-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--tropo-accent);
+  color: var(--tropo-bg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.HeaderButton .header-btn-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
-  border: 1px solid var(--tropo-surface);
-  animation: pulse-dot 2s ease-in-out infinite;
+  background: transparent;
+  color: var(--tropo-text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 
-@keyframes pulse-dot {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.3);
-  }
+.HeaderButton .header-btn-clear:hover,
+.HeaderButton .header-btn-clear:focus-visible {
+  background: var(--tropo-surface-3);
+  color: var(--tropo-text);
+}
+
+/* Keep Bootstrap Button elements using .HeaderButton (search/clear/options) */
+button.HeaderButton {
+  padding: 5px 10px !important;
 }

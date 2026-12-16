@@ -11,12 +11,21 @@ import "@yaireo/tagify/dist/tagify.css"
 import "./styles/WorkCategoryButtons.css"
 
 // COMPONENT WorkCategoryButtons
-const WorkCategoryButtons = ({ plugin, categories, closeModal }) => {
+const WorkCategoryButtons = ({
+  plugin,
+  categories,
+  closeModal,
+  onCategoriesChange,
+}) => {
   const terminology = getPluginTerminology(plugin)
   const setFilter = useCollectionStore((s) => s.setFilter)
   const allCategories = getItem("categories") || []
   const { t } = useTranslation()
   const tags = useRef(null)
+  const closeModalRef = useRef(closeModal)
+  closeModalRef.current = closeModal
+  const onChangeRef = useRef(onCategoriesChange)
+  onChangeRef.current = onCategoriesChange
   const customFields = getItem("customFieldsInfo") || {}
 
   // EFFECT
@@ -37,7 +46,20 @@ const WorkCategoryButtons = ({ plugin, categories, closeModal }) => {
             click: (e) => {
               setFilter("creators", [])
               setFilter("categories", [e.detail.data.value])
-              closeModal()
+              closeModalRef.current()
+            },
+            change: (e) => {
+              if (!onChangeRef.current) return
+              try {
+                const parsed = e.detail.value ? JSON.parse(e.detail.value) : []
+                const values = parsed
+                  .map((item) => item.value?.trim())
+                  .filter(Boolean)
+                  .sort((a, b) => a.localeCompare(b))
+                onChangeRef.current(values)
+              } catch {
+                // Ignore transient invalid JSON during tag editing
+              }
             },
           },
         },

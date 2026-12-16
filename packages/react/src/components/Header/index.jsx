@@ -4,7 +4,15 @@ import { useTranslation } from "react-i18next"
 import { ButtonModal, HeaderButton, Search } from "../../index.js"
 import { normalize, getItem } from "@tropo/core"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faClose, faSearch } from "@fortawesome/free-solid-svg-icons"
+import {
+  faClose,
+  faSearch,
+  faTags,
+  faUser,
+  faList,
+  faArrowDown,
+  faArrowUp,
+} from "@fortawesome/free-solid-svg-icons"
 
 import { Button, Container, Nav, Navbar, Offcanvas } from "react-bootstrap"
 
@@ -59,27 +67,45 @@ export const Header = ({
     }
   }
 
-  // Handle global Escape key to close search bar when input is not focused
+  // Handle global keyboard shortcuts:
+  // Escape closes search; "/" or Cmd/Ctrl+K opens it
   useEffect(() => {
-    if (!showSearch) return
-
     const handleKeyDown = (e) => {
-      if (e.key !== "Escape") return
-
-      // Let open modals/drawers handle Escape without closing search underneath
       const hasOpenOverlay = Boolean(
         document.querySelector(
           ".modal, [role='dialog'], .modal-backdrop, .offcanvas.show, .offcanvas-backdrop",
         ),
       )
+
+      if (showSearch) {
+        if (e.key !== "Escape") return
+        if (hasOpenOverlay) return
+
+        // Skip if search input is focused (handled by Search component)
+        if (document.activeElement === searchInputRef.current) return
+
+        e.preventDefault()
+        e.stopPropagation()
+        toggleSearch()
+        return
+      }
+
       if (hasOpenOverlay) return
 
-      // Skip if search input is focused (handled by Search component)
-      if (document.activeElement === searchInputRef.current) return
+      const activeTag = document.activeElement?.tagName
+      const isEditable =
+        activeTag === "INPUT" ||
+        activeTag === "TEXTAREA" ||
+        activeTag === "SELECT" ||
+        document.activeElement?.isContentEditable
+      if (isEditable) return
 
-      e.preventDefault()
-      e.stopPropagation()
-      toggleSearch()
+      const isSlash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey
+      const isCmdK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"
+      if (isSlash || isCmdK) {
+        e.preventDefault()
+        setShowSearch(true)
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown, true)
@@ -146,6 +172,12 @@ export const Header = ({
     }
   }
 
+  const totalActiveFilters =
+    selected.categories.length +
+    selected.creators.length +
+    selected.formats.length
+  const isSortDesc = sort.endsWith("_desc")
+
   return (
     <div className="Header">
       <Navbar
@@ -192,14 +224,10 @@ export const Header = ({
               aria-controls={`offcanvasNavbar-expand-${expandBreakpoint}`}
             >
               <span className="navbar-toggler-icon"></span>
-              {selected.categories.length ||
-              selected.creators.length ||
-              selected.formats.length ? (
-                <span className="badge">
-                  <span className="selected-mark"></span>
+              {totalActiveFilters > 0 && (
+                <span className="toggler-filter-count">
+                  {totalActiveFilters}
                 </span>
-              ) : (
-                ""
               )}
             </Navbar.Toggle>
             <div className="d-flex justify-content-center align-items-center flex-grow-1 flex-nowrap">
@@ -210,58 +238,79 @@ export const Header = ({
                 data-bs-theme="dark"
                 className={`header-offcanvas header-offcanvas-${expandBreakpoint}`}
               >
-                <Offcanvas.Header closeButton />
+                <Offcanvas.Header closeButton>
+                  <Offcanvas.Title
+                    id={`offcanvasNavbarLabel-expand-${expandBreakpoint}`}
+                    className="header-offcanvas-title"
+                  >
+                    {t("Filters & Sort")}
+                  </Offcanvas.Title>
+                </Offcanvas.Header>
                 <Offcanvas.Body>
                   <Nav
-                    className={`justify-content-center align-items-stretch align-items-${expandBreakpoint}-center mb-0 flex-column flex-${expandBreakpoint}-row flex-nowrap gap-2 gap-${expandBreakpoint}-0`}
+                    className={`justify-content-center align-items-stretch align-items-${expandBreakpoint}-center mb-0 flex-column flex-${expandBreakpoint}-row flex-nowrap gap-2`}
                   >
-                    <ClearFiltersButton />
                     <HeaderButton
                       label={t(terminology.category)}
                       stype="categories"
+                      icon={faTags}
                       selected={selected}
                       onClick={() => setActiveModal("categories")}
+                      onClear={() => setFilter("categories", [])}
                     />
                     <HeaderButton
                       label={t(terminology.creators || terminology.creator)}
                       stype="creators"
+                      icon={faUser}
                       selected={selected}
                       onClick={() => setActiveModal("creators")}
+                      onClear={() => setFilter("creators", [])}
                     />
                     {showFormats && (
                       <HeaderButton
                         label={t("Formats")}
                         stype="formats"
+                        icon={faList}
                         selected={selected}
                         onClick={() => setActiveModal("formats")}
+                        onClear={() => setFilter("formats", [])}
                       />
                     )}
+                    <ClearFiltersButton />
+                    <span
+                      className="header-nav-divider d-none d-sm-block"
+                      aria-hidden="true"
+                    />
                     <HeaderButton
                       label={t("Sort")}
+                      variant="ghost"
                       mark={false}
+                      icon={isSortDesc ? faArrowDown : faArrowUp}
                       onClick={() => setActiveModal("sort")}
                     />
-                    <Button
-                      variant="secondary"
-                      className="HeaderButton search-toggle-btn flex-shrink-0 d-none d-sm-inline-block"
-                      onClick={toggleSearch}
-                      aria-label={t("Search")}
-                    >
-                      <FontAwesomeIcon icon={faSearch} />
-                    </Button>
                   </Nav>
                 </Offcanvas.Body>
               </Navbar.Offcanvas>
             </div>
-            <div className="d-flex align-items-center ms-auto flex-shrink-0 gap-1">
-              <Button
-                variant="secondary"
-                className="HeaderButton search-toggle-btn flex-shrink-0 d-sm-none"
+            <div className="d-flex align-items-center ms-auto flex-shrink-0 gap-2">
+              <button
+                type="button"
+                className="search-trigger-btn flex-shrink-0"
                 onClick={toggleSearch}
+                title={`${t("Search")} (/)`}
                 aria-label={t("Search")}
               >
-                <FontAwesomeIcon icon={faSearch} />
-              </Button>
+                <FontAwesomeIcon
+                  icon={faSearch}
+                  className="search-trigger-icon"
+                />
+                <span className="search-trigger-label d-none d-md-inline">
+                  {t("Search")}
+                </span>
+                <kbd className="search-trigger-kbd d-none d-md-inline-flex">
+                  /
+                </kbd>
+              </button>
               <OptionsMenu
                 plugin={plugin}
                 shelfConfig={shelfConfig}

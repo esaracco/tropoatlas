@@ -23,6 +23,9 @@ import {
   faUser,
   faTimes,
   faLightbulb,
+  faChevronLeft,
+  faChevronRight,
+  faCheck,
 } from "@fortawesome/free-solid-svg-icons"
 
 import ConfirmModal from "../../ConfirmModal/index.jsx"
@@ -30,9 +33,17 @@ import WorkCategoryButtons from "./WorkCategoryButtons"
 
 import "./styles/WorkModal.css"
 
+const SWIPE_MIN_DISTANCE = 60
+const SWIPE_EDGE_MARGIN = 25
+const SWIPE_EXCLUDED_SELECTOR =
+  "input, textarea, select, [contenteditable='true'], .rating-container, .image-gallery"
+
 export const GenericWorkModal = ({
   instanceId,
   onClose,
+  onNavigatePrev,
+  onNavigateNext,
+  navPosition,
   plugin,
   renderExtraTabs,
   placeholder,
@@ -57,11 +68,16 @@ export const GenericWorkModal = ({
     : null
 
   const [showConfirm, setShowConfirm] = useState(false)
+  const pendingActionRef = useRef(null)
+  const touchStartRef = useRef(null)
   const [formState, setFormState] = useState({
     rating: release?.rating ?? 0,
     place: release?.place ?? "",
     price: release?.price ?? "",
   })
+  const [formCategories, setFormCategories] = useState(() =>
+    (release?.categories || []).slice().sort((a, b) => a.localeCompare(b)),
+  )
 
   const isDetailed = plugin?.isItemDetailed
     ? plugin.isItemDetailed(release)
@@ -204,14 +220,18 @@ export const GenericWorkModal = ({
   }
 
   // METHOD onSave()
-  const onSave = async () => {
+  const onSave = async (keepOpen = false) => {
     const {
       releasesClone,
       release: releaseToUpdate,
       changes,
     } = getSaveActionInfo()
 
-    onHideConfirm()
+    if (!keepOpen) {
+      onHideConfirm()
+    }
+
+    if (!Object.keys(changes).length) return
 
     // Optimistic UI update
     if (changes.categories) {
@@ -240,6 +260,9 @@ export const GenericWorkModal = ({
 
     try {
       await plugin.updateItem(releaseToUpdate, changes)
+      if (keepOpen) {
+        toast.success(t("Changes saved"), { autoClose: 2000 })
+      }
     } catch (e) {
       if (navigator.onLine === false) {
         toast.info(
@@ -263,22 +286,126 @@ export const GenericWorkModal = ({
 
   // METHOD onHideConfirm()
   const onHideConfirm = () => {
+    const nextAction = pendingActionRef.current || onClose
+    pendingActionRef.current = null
     setShowConfirm(false)
-    onClose()
+    nextAction()
   }
 
-  // METHOD onHide()
-  const onHide = () => {
+  // Prompt before discarding unsaved edits on close or item navigation
+  const requestAction = (actionFn) => {
     const { changes } = getSaveActionInfo()
 
     if (!Object.keys(changes).length) {
-      onClose()
+      actionFn()
       return
     }
 
-    // If changes, ask for confirmation before saving
+    pendingActionRef.current = actionFn
     setShowConfirm(true)
   }
+
+  // METHOD onHide()
+  const onHide = () => requestAction(onClose)
+
+  const requestActionRef = useRef(requestAction)
+  requestActionRef.current = requestAction
+
+  // Support Left/Right arrow keys to navigate between filtered items
+  useEffect(() => {
+    if (!onNavigatePrev && !onNavigateNext) return
+
+    const handleKeyDown = (e) => {
+      if (showConfirm || document.fullscreenElement) return
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+
+      const activeTag = document.activeElement?.tagName
+      const isEditable =
+        activeTag === "INPUT" ||
+        activeTag === "TEXTAREA" ||
+        activeTag === "SELECT" ||
+        document.activeElement?.isContentEditable
+      if (isEditable) return
+
+      if (e.key === "ArrowLeft" && onNavigatePrev) {
+        e.preventDefault()
+        requestActionRef.current(onNavigatePrev)
+      } else if (e.key === "ArrowRight" && onNavigateNext) {
+        e.preventDefault()
+        requestActionRef.current(onNavigateNext)
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [onNavigatePrev, onNavigateNext, showConfirm])
+
+  // Record swipe origin unless started on screen edges or excluded controls
+  const onTouchStart = (e) => {
+    if (showConfirm || document.fullscreenElement) return
+    if (!onNavigatePrev && !onNavigateNext) return
+    if (e.touches.length !== 1) return
+
+    const touch = e.touches[0]
+    if (
+      touch.clientX < SWIPE_EDGE_MARGIN ||
+      touch.clientX > window.innerWidth - SWIPE_EDGE_MARGIN
+    ) {
+      touchStartRef.current = null
+      return
+    }
+
+    if (e.target.closest(SWIPE_EXCLUDED_SELECTOR)) {
+      touchStartRef.current = null
+      return
+    }
+
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY }
+  }
+
+  // Navigate to previous or next item on a clear horizontal swipe
+  const onTouchEnd = (e) => {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    if (!start || e.changedTouches.length !== 1) return
+
+    const touch = e.changedTouches[0]
+    const deltaX = touch.clientX - start.x
+    const deltaY = touch.clientY - start.y
+
+    if (
+      Math.abs(deltaX) < SWIPE_MIN_DISTANCE ||
+      Math.abs(deltaX) <= Math.abs(deltaY) * 1.5
+    ) {
+      return
+    }
+
+    if (deltaX < 0 && onNavigateNext) {
+      requestAction(onNavigateNext)
+    } else if (deltaX > 0 && onNavigatePrev) {
+      requestAction(onNavigatePrev)
+    }
+  }
+
+  const hasUnsavedChanges = (() => {
+    if (!release) return false
+    if ((formState.rating ?? 0) !== (release.rating ?? 0)) return true
+    if (
+      String(formState.place ?? "").trim() !==
+      String(release.place ?? "").trim()
+    ) {
+      return true
+    }
+    if (cleanPrice(formState.price) !== cleanPrice(release.price)) return true
+    if (customFields.supportsCategories) {
+      const origCats = (release.categories || [])
+        .slice()
+        .sort((a, b) => a.localeCompare(b))
+        .join(",")
+      if (formCategories.join(",") !== origCats) return true
+    }
+    return false
+  })()
 
   // METHOD onResetRating()
   const onResetRating = (e) => {
@@ -310,7 +437,11 @@ export const GenericWorkModal = ({
   // RENDER
   return (
     <>
-      <ConfirmModal action={onSave} show={showConfirm} setShow={onHideConfirm}>
+      <ConfirmModal
+        action={() => onSave(false)}
+        show={showConfirm}
+        setShow={onHideConfirm}
+      >
         {t("Save changes?")}
       </ConfirmModal>
       <Modal
@@ -319,6 +450,11 @@ export const GenericWorkModal = ({
         className="WorkModal"
         scrollable
         fullscreen="sm-down"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => {
+          touchStartRef.current = null
+        }}
       >
         <Modal.Header closeButton>
           <Modal.Title>
@@ -389,7 +525,7 @@ export const GenericWorkModal = ({
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <Table borderless size="sm">
+          <Table borderless size="sm" className="work-meta-table">
             <tbody>
               {publicRating && publicRating.score > 0 && (
                 <tr>
@@ -474,6 +610,7 @@ export const GenericWorkModal = ({
                       plugin={plugin}
                       closeModal={onHide}
                       categories={release.categories}
+                      onCategoriesChange={setFormCategories}
                     />
                   </td>
                 </tr>
@@ -491,38 +628,85 @@ export const GenericWorkModal = ({
               })
             : null}
         </Modal.Body>
-        <Modal.Footer className="d-flex justify-content-between align-items-center">
-          {providerUrl && (
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              href={providerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="provider-link-btn d-inline-flex align-items-center"
-              title={t(terminology.viewOnProvider || "View on {{provider}}", {
-                provider: plugin.getProviderInfo().name,
-              })}
-              aria-label={t(
-                terminology.viewOnProvider || "View on {{provider}}",
-                {
+        <Modal.Footer className="work-modal-footer">
+          <div className="work-modal-footer-left">
+            {providerUrl && (
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                href={providerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="provider-link-btn d-inline-flex align-items-center"
+                title={t(terminology.viewOnProvider || "View on {{provider}}", {
                   provider: plugin.getProviderInfo().name,
-                },
-              )}
-            >
-              <span className="provider-logo-wrapper">
-                <img
-                  alt={plugin.getProviderInfo().name}
-                  className="provider-logo"
-                  src={plugin.getProviderInfo().logo}
-                />
+                })}
+                aria-label={t(
+                  terminology.viewOnProvider || "View on {{provider}}",
+                  {
+                    provider: plugin.getProviderInfo().name,
+                  },
+                )}
+              >
+                <span className="provider-logo-wrapper">
+                  <img
+                    alt={plugin.getProviderInfo().name}
+                    className="provider-logo"
+                    src={plugin.getProviderInfo().logo}
+                  />
+                </span>
+                <span className="provider-link-icon">↗</span>
+              </Button>
+            )}
+          </div>
+
+          {navPosition && (
+            <div className="work-modal-nav">
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="work-modal-nav-btn"
+                disabled={!onNavigatePrev}
+                onClick={() => onNavigatePrev && requestAction(onNavigatePrev)}
+                title={t("Previous item")}
+                aria-label={t("Previous item")}
+              >
+                <FontAwesomeIcon icon={faChevronLeft} />
+              </Button>
+              <span className="work-modal-nav-count">
+                {navPosition.current} / {navPosition.total}
               </span>
-              <span className="provider-link-icon">↗</span>
-            </Button>
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="work-modal-nav-btn"
+                disabled={!onNavigateNext}
+                onClick={() => onNavigateNext && requestAction(onNavigateNext)}
+                title={t("Next item")}
+                aria-label={t("Next item")}
+              >
+                <FontAwesomeIcon icon={faChevronRight} />
+              </Button>
+            </div>
           )}
-          <Button variant="secondary" onClick={onHide}>
-            {t("Close")}
-          </Button>
+
+          <div className="work-modal-footer-actions">
+            {hasUnsavedChanges ? (
+              <Button
+                variant="primary"
+                size="sm"
+                className="work-modal-save-btn"
+                onClick={() => onSave(true)}
+              >
+                <FontAwesomeIcon icon={faCheck} />
+                <span>{t("Save")}</span>
+              </Button>
+            ) : (
+              <Button variant="secondary" size="sm" onClick={onHide}>
+                {t("Close")}
+              </Button>
+            )}
+          </div>
         </Modal.Footer>
       </Modal>
     </>

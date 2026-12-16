@@ -4,6 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, fireEvent, act } from "@testing-library/react"
 import ScrollButton from "./index.jsx"
 
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key) => key }),
+}))
+
 describe("ScrollButton", () => {
   beforeEach(() => {
     window.scrollY = 0
@@ -53,10 +57,9 @@ describe("ScrollButton", () => {
 
     expect(wrapper?.classList.contains("visible")).toBe(true)
 
-    const icon = container.querySelector(".fa-circle-arrow-up")
-    if (icon) {
-      fireEvent.click(icon)
-      expect(onScrollToTop).toHaveBeenCalledTimes(1)
-    }
+    const btn = container.querySelector(".ScrollButton")
+    expect(btn).not.toBeNull()
+    fireEvent.click(btn)
+    expect(onScrollToTop).toHaveBeenCalledTimes(1)
   })
 })

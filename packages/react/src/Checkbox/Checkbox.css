@@ -1,18 +1,96 @@
 .Checkbox {
-  padding: 10px;
+  display: flex;
+  flex-direction: column;
 }
 
-.Checkbox div {
-  font-size: 1.1rem;
+.Checkbox .checkbox-search-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--tropo-surface);
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--tropo-border);
+}
+
+.Checkbox .checkbox-search-bar .Search {
+  position: static;
+}
+
+.Checkbox .checkbox-count {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--tropo-text-muted);
+  text-align: right;
+}
+
+.Checkbox .checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px 10px;
+}
+
+.Checkbox .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.92rem;
   color: var(--tropo-text);
-}
-
-.Checkbox label:hover {
   cursor: pointer;
-  color: var(--tropo-accent-hover);
+  user-select: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 
-.Checkbox input {
-  margin-right: 10px;
+.Checkbox .checkbox-row:hover {
+  background: var(--tropo-surface-2);
+}
+
+.Checkbox .checkbox-row.is-selected {
+  background: var(--tropo-accent-subtle);
+  border-color: var(--tropo-border);
+  font-weight: 500;
+}
+
+.Checkbox .checkbox-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
   accent-color: var(--tropo-accent);
+}
+
+.Checkbox .checkbox-row-label {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.Checkbox .checkbox-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--tropo-border);
+}
+
+.Checkbox .checkbox-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--tropo-text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 575.98px) {
+  .Checkbox .checkbox-row {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+  }
 }

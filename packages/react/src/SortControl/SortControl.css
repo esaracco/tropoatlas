@@ -1,58 +1,67 @@
 .SortControl {
-  padding: 10px;
-}
-
-.radio-setting {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 1rem;
+  gap: 6px;
+  padding: 12px;
 }
 
-.radio-settings-label {
-  font-weight: bold;
-  color: var(--tropo-text);
-}
-
-.radio-sort-group {
+.SortControl .sort-option {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.radio-select {
-  padding: 8px;
-  border-radius: 6px;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 8px;
   border: 1px solid var(--tropo-border);
-  flex-grow: 1;
-  background-color: var(--tropo-surface-2);
-  color: var(--tropo-text);
-  transition: border-color 0.15s;
-}
-
-.radio-select:focus {
-  outline: none;
-  border-color: var(--tropo-accent);
-}
-
-.radio-sort-dir {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
   background: var(--tropo-surface-2);
-  color: var(--tropo-text-muted);
-  border: 1px solid var(--tropo-border);
-  border-radius: 6px;
+  color: var(--tropo-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
   transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
 }
 
-.radio-sort-dir:hover {
+.SortControl .sort-option:hover,
+.SortControl .sort-option:focus-visible {
+  background: var(--tropo-surface-3);
+  border-color: var(--tropo-accent);
+}
+
+.SortControl .sort-option:active {
+  transform: scale(0.99);
+}
+
+.SortControl .sort-option.is-active {
   background: var(--tropo-accent-subtle);
   border-color: var(--tropo-accent);
-  color: var(--tropo-text);
+  font-weight: 600;
+}
+
+.SortControl .sort-option-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.SortControl .sort-option-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--tropo-accent);
+  color: var(--tropo-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.SortControl .sort-option-dir-icon {
+  font-size: 0.85em;
 }

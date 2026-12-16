@@ -37,23 +37,30 @@ const ThemeSelector = ({
     }
   }, [theme])
 
-  const cycleTheme = () => {
-    const nextIndex = (themes.indexOf(theme) + 1) % themes.length
-    setTheme(themes[nextIndex])
+  const handleSelectTheme = (e, nextTheme) => {
+    e.stopPropagation()
+    setTheme(nextTheme)
   }
 
   return (
-    <span
-      className="ThemeSelector"
-      onClick={cycleTheme}
-      title={`${title} (${theme})`}
-      aria-label={ariaLabel}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && cycleTheme()}
-    >
-      <span className="ThemeSelector-dot" />
-    </span>
+    <div className="ThemeSelector" role="group" aria-label={ariaLabel}>
+      {themes.map((item) => {
+        const isActive = item === theme
+        return (
+          <button
+            key={item}
+            type="button"
+            className={`ThemeSelector-swatch ThemeSelector-swatch--${item}${
+              isActive ? " is-active" : ""
+            }`}
+            onClick={(e) => handleSelectTheme(e, item)}
+            title={`${title}: ${item}`}
+            aria-label={`${title}: ${item}`}
+            aria-pressed={isActive}
+          />
+        )
+      })}
+    </div>
   )
 }
 
