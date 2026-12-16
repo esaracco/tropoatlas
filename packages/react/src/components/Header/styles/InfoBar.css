@@ -4,9 +4,10 @@
   width: 100%;
   z-index: 1020;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 5px 8px;
   font-size: 0.75rem;
   line-height: 1.2;
   letter-spacing: 0.01em;
@@ -20,6 +21,11 @@
     color 0.3s,
     background 0.3s;
   min-height: 32px;
+  /* Cap height at ~3 wrapped rows and scroll vertically beyond that */
+  max-height: calc(96px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .InfoBar b {
@@ -75,19 +81,9 @@
   opacity: 0.8;
 }
 
+/* Flatten chip group into the parent flex flow so all items wrap together */
 .InfoBar .infobar-chips {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding: 1px 0;
-}
-
-.InfoBar .infobar-chips::-webkit-scrollbar {
-  display: none;
+  display: contents;
 }
 
 .InfoBar .infobar-chip {
@@ -174,16 +170,7 @@
 
 @media (max-width: 575.98px) {
   .InfoBar {
-    justify-content: flex-start;
-    gap: 6px;
+    gap: 5px 6px;
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
-  }
-
-  .InfoBar .infobar-chips {
-    flex: 1 1 auto;
-  }
-
-  .InfoBar .infobar-sort {
-    margin-left: auto;
   }
 }
