@@ -48,6 +48,10 @@
     border-radius: 10px;
   }
 
+  .header-offcanvas .HeaderButton.has-clear .header-btn-main {
+    padding-right: 4px;
+  }
+
   .header-offcanvas .HeaderButton .header-btn-icon {
     width: 16px;
     text-align: center;
