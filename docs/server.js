@@ -51,25 +51,34 @@ const prefersFrench = (acceptLanguage) => {
   return false
 }
 
-// Append file mtime query params to local CSS links to bust proxy caches.
-const injectCssVersions = (html, htmlFilePath) => {
+// Resolve a local asset path and append its file mtime query parameter.
+const appendAssetVersion = (assetUrl, htmlDir) => {
+  if (/^(https?:|data:)/i.test(assetUrl)) {
+    return assetUrl
+  }
+  const assetPath = assetUrl.startsWith("/")
+    ? path.join(PUBLIC_ROOT, assetUrl)
+    : path.resolve(htmlDir, assetUrl)
+  try {
+    const version = Math.floor(fs.statSync(assetPath).mtimeMs).toString(36)
+    return `${assetUrl}?v=${version}`
+  } catch {
+    return assetUrl
+  }
+}
+
+// Append file mtime query params to local CSS and image assets to bust caches.
+const injectAssetVersions = (html, htmlFilePath) => {
   const htmlDir = path.dirname(htmlFilePath)
-  return html.replace(
+  const withCss = html.replace(
     /(<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["'])([^"'?]+\.css)(["'])/gi,
-    (match, prefix, href, suffix) => {
-      if (/^https?:\/\//i.test(href)) {
-        return match
-      }
-      const cssPath = href.startsWith("/")
-        ? path.join(PUBLIC_ROOT, href)
-        : path.resolve(htmlDir, href)
-      try {
-        const version = Math.floor(fs.statSync(cssPath).mtimeMs).toString(36)
-        return `${prefix}${href}?v=${version}${suffix}`
-      } catch {
-        return match
-      }
-    },
+    (_match, prefix, href, suffix) =>
+      `${prefix}${appendAssetVersion(href, htmlDir)}${suffix}`,
+  )
+  return withCss.replace(
+    /(<img\b[^>]*\bsrc=["'])([^"'?]+\.(?:png|jpe?g|webp|gif|svg))(["'])/gi,
+    (_match, prefix, src, suffix) =>
+      `${prefix}${appendAssetVersion(src, htmlDir)}${suffix}`,
   )
 }
 
@@ -115,7 +124,7 @@ const server = http.createServer((req, res) => {
           return
         }
         res.writeHead(200, headers)
-        res.end(injectCssVersions(html, filePath))
+        res.end(injectAssetVersions(html, filePath))
       })
       return
     } else {
