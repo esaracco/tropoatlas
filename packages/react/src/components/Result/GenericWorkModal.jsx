@@ -38,7 +38,7 @@ const SWIPE_EDGE_MARGIN = 25
 const SWIPE_EXCLUDED_SELECTOR =
   "input, textarea, select, [contenteditable='true'], .rating-container, .image-gallery"
 
-export const GenericWorkModal = ({
+const WorkModalContent = ({
   instanceId,
   onClose,
   onNavigatePrev,
@@ -51,6 +51,7 @@ export const GenericWorkModal = ({
   shelfConfig,
   renderHeaderDetails,
   renderExtraRows,
+  modalHandlersRef,
 }) => {
   const terminology = getPluginTerminology(plugin)
   const canResetRating = plugin?.canResetRating ? plugin.canResetRating() : true
@@ -447,6 +448,15 @@ export const GenericWorkModal = ({
     release?.externalUrl ||
     (plugin?.getItemExternalUrl ? plugin.getItemExternalUrl(release) : null)
 
+  modalHandlersRef.current = {
+    onHide,
+    onTouchStart,
+    onTouchEnd,
+    onTouchCancel: () => {
+      touchStartRef.current = null
+    },
+  }
+
   // RENDER
   return (
     <>
@@ -457,298 +467,304 @@ export const GenericWorkModal = ({
       >
         {t("Save changes?")}
       </ConfirmModal>
-      <Modal
-        show={true}
-        onHide={onHide}
-        className="WorkModal"
-        scrollable
-        fullscreen="sm-down"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={() => {
-          touchStartRef.current = null
-        }}
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <div className="modal-header-content">
-              <div
-                className="modal-icon"
-                style={{ "--cover-aspect-ratio": coverAspectRatio }}
-              >
-                <ImageGallery
-                  ref={refIG}
-                  onClick={handleIGClick}
-                  showPlayButton={false}
-                  showThumbnails={false}
-                  items={[{ original: release.cover || placeholder }]}
-                />
-              </div>
-              <div className="modal-header-info">
-                <div className="work-title">{release.title}</div>
-                {release.subtitle && (
-                  <div className="work-subtitle">{release.subtitle}</div>
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <div className="modal-header-content">
+            <div
+              className="modal-icon"
+              style={{ "--cover-aspect-ratio": coverAspectRatio }}
+            >
+              <ImageGallery
+                ref={refIG}
+                onClick={handleIGClick}
+                showPlayButton={false}
+                showThumbnails={false}
+                items={[{ original: release.cover || placeholder }]}
+              />
+            </div>
+            <div className="modal-header-info">
+              <div className="work-title">{release.title}</div>
+              {release.subtitle && (
+                <div className="work-subtitle">{release.subtitle}</div>
+              )}
+              <div className="work-details">
+                <div className="work-creator">
+                  {[release.year, release.creator].filter(Boolean).join(" – ")}
+                </div>
+                {renderHeaderDetails ? renderHeaderDetails(release) : null}
+                {count > 1 && (
+                  <div>
+                    <a
+                      href="#"
+                      onClick={() => {
+                        setFilter("creators", targetCreators)
+                        onHide()
+                      }}
+                      title={t("Show all {{count}} {{items}} by {{creator}}", {
+                        count,
+                        creator: release.creator,
+                        items: t(terminology.items),
+                      })}
+                    >
+                      <FontAwesomeIcon icon={faUser} /> <b>{count}</b>{" "}
+                      <span>{t(terminology.items)}</span>
+                    </a>
+                  </div>
                 )}
-                <div className="work-details">
-                  <div className="work-creator">
-                    {[release.year, release.creator]
-                      .filter(Boolean)
-                      .join(" – ")}
-                  </div>
-                  {renderHeaderDetails ? renderHeaderDetails(release) : null}
-                  {count > 1 && (
-                    <div>
-                      <a
-                        href="#"
-                        onClick={() => {
-                          setFilter("creators", targetCreators)
-                          onHide()
-                        }}
-                        title={t(
-                          "Show all {{count}} {{items}} by {{creator}}",
-                          {
-                            count,
-                            creator: release.creator,
-                            items: t(terminology.items),
-                          },
-                        )}
-                      >
-                        <FontAwesomeIcon icon={faUser} /> <b>{count}</b>{" "}
-                        <span>{t(terminology.items)}</span>
-                      </a>
-                    </div>
-                  )}
-                  <div className="rating-container">
-                    <Rating
-                      key={formState.rating}
-                      size="20"
-                      onClick={onRatingClick}
-                      initialValue={formState.rating}
+                <div className="rating-container">
+                  <Rating
+                    key={formState.rating}
+                    size="20"
+                    onClick={onRatingClick}
+                    initialValue={formState.rating}
+                  />
+                  {canResetRating && formState.rating > 0 && (
+                    <FontAwesomeIcon
+                      icon={faTimes}
+                      className="reset rating-reset"
+                      onClick={onResetRating}
+                      title={t("Reset rating")}
+                      aria-label={t("Reset rating")}
                     />
-                    {canResetRating && formState.rating > 0 && (
-                      <FontAwesomeIcon
-                        icon={faTimes}
-                        className="reset rating-reset"
-                        onClick={onResetRating}
-                        title={t("Reset rating")}
-                        aria-label={t("Reset rating")}
-                      />
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Table borderless size="sm" className="work-meta-table">
-            <tbody>
-              {showPublicRatingRow && (
-                <tr>
-                  <th>
-                    {t(
-                      publicRating?.label ||
-                        terminology.communityRating ||
-                        "Community rating",
-                    )}
-                  </th>
-                  <td className="work-public-rating">
-                    {formattedPublicRating ? (
+          </div>
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <Table borderless size="sm" className="work-meta-table">
+          <tbody>
+            {showPublicRatingRow && (
+              <tr>
+                <th>
+                  {t(
+                    publicRating?.label ||
+                      terminology.communityRating ||
+                      "Community rating",
+                  )}
+                </th>
+                <td className="work-public-rating">
+                  {formattedPublicRating ? (
+                    <span
+                      className="work-public-rating-value"
+                      title={formattedPublicRating}
+                    >
                       <span
-                        className="work-public-rating-value"
-                        title={formattedPublicRating}
+                        className="work-public-rating-stars"
+                        aria-hidden="true"
                       >
-                        <span
-                          className="work-public-rating-stars"
-                          aria-hidden="true"
-                        >
-                          <Rating
-                            readonly
-                            allowFraction
-                            allowTitleTag={false}
-                            size={16}
-                            initialValue={
-                              (publicRating.score / publicRating.max) * 5
-                            }
-                          />
-                        </span>
-                        <span className="work-public-rating-score">
-                          {formattedPublicRating}
-                        </span>
+                        <Rating
+                          readonly
+                          allowFraction
+                          allowTitleTag={false}
+                          size={16}
+                          initialValue={
+                            (publicRating.score / publicRating.max) * 5
+                          }
+                        />
                       </span>
-                    ) : detailsStatus === "loading" ? (
-                      <span
-                        className="work-skeleton work-skeleton-rating"
-                        role="status"
-                        aria-label={t("Loading details...")}
-                      />
-                    ) : (
-                      <span className="work-rating-empty">—</span>
-                    )}
-                  </td>
-                </tr>
-              )}
-              {customFields.supportsPlace && (
-                <tr>
-                  <th>{t("Location")}</th>
-                  <td>
-                    <InputGroup size="sm" className="place-input-group">
-                      <InputGroup.Text className="place-icon-addon">
-                        <FontAwesomeIcon icon={faPen} />
-                      </InputGroup.Text>
-                      <Form.Control
-                        type="text"
-                        className="place-control"
-                        value={formState.place ?? ""}
-                        placeholder={t("storage place")}
-                        data-field="place"
-                        onChange={onChange}
-                      />
-                      {canLocateOnShelf && (
-                        <Button
-                          variant="secondary"
-                          className="place-locate-btn"
-                          onClick={() => setShowShelfModal(true)}
-                          title={t("Locate on virtual shelves")}
-                          aria-label={t("Locate on virtual shelves")}
-                        >
-                          <FontAwesomeIcon icon={faLightbulb} />
-                        </Button>
-                      )}
-                    </InputGroup>
-                  </td>
-                </tr>
-              )}
-              {customFields.supportsPrice && (
-                <tr>
-                  <th>{t("Purchasing price")}</th>
-                  <td>
-                    <InputGroup size="sm" className="price-input-group">
-                      <InputGroup.Text className="price-icon-addon">
-                        <FontAwesomeIcon icon={faPen} />
-                      </InputGroup.Text>
-                      <Form.Control
-                        type="text"
-                        className="price-control"
-                        value={formState.price ?? ""}
-                        placeholder="0.00"
-                        data-field="price"
-                        onChange={onChange}
-                      />
-                      <InputGroup.Text className="price-currency-addon">
-                        {currency || "$"}
-                      </InputGroup.Text>
-                    </InputGroup>
-                  </td>
-                </tr>
-              )}
-              {customFields.supportsCategories && (
-                <tr>
-                  <th>{t(terminology.categories)}</th>
-                  <td>
-                    <WorkCategoryButtons
-                      plugin={plugin}
-                      closeModal={onHide}
-                      categories={release.categories}
-                      onCategoriesChange={setFormCategories}
+                      <span className="work-public-rating-score">
+                        {formattedPublicRating}
+                      </span>
+                    </span>
+                  ) : detailsStatus === "loading" ? (
+                    <span
+                      className="work-skeleton work-skeleton-rating"
+                      role="status"
+                      aria-label={t("Loading details...")}
                     />
-                  </td>
-                </tr>
-              )}
-              {renderExtraRows
-                ? renderExtraRows(release, { onHide, setFilter })
-                : null}
-            </tbody>
-          </Table>
-          {haveCustomFields && <hr />}
-          {renderExtraTabs
-            ? renderExtraTabs(instanceId, release, {
-                status: detailsStatus,
-                retry: () => setDetailsRetryCount((c) => c + 1),
-              })
-            : null}
-        </Modal.Body>
-        <Modal.Footer className="work-modal-footer">
-          <div className="work-modal-footer-left">
-            {providerUrl && (
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                href={providerUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="provider-link-btn d-inline-flex align-items-center"
-                title={t(terminology.viewOnProvider || "View on {{provider}}", {
-                  provider: plugin.getProviderInfo().name,
-                })}
-                aria-label={t(
-                  terminology.viewOnProvider || "View on {{provider}}",
-                  {
-                    provider: plugin.getProviderInfo().name,
-                  },
-                )}
-              >
-                <span className="provider-logo-wrapper">
-                  <img
-                    alt={plugin.getProviderInfo().name}
-                    className="provider-logo"
-                    src={plugin.getProviderInfo().logo}
+                  ) : (
+                    <span className="work-rating-empty">—</span>
+                  )}
+                </td>
+              </tr>
+            )}
+            {customFields.supportsPlace && (
+              <tr>
+                <th>{t("Location")}</th>
+                <td>
+                  <InputGroup size="sm" className="place-input-group">
+                    <InputGroup.Text className="place-icon-addon">
+                      <FontAwesomeIcon icon={faPen} />
+                    </InputGroup.Text>
+                    <Form.Control
+                      type="text"
+                      className="place-control"
+                      value={formState.place ?? ""}
+                      placeholder={t("storage place")}
+                      data-field="place"
+                      onChange={onChange}
+                    />
+                    {canLocateOnShelf && (
+                      <Button
+                        variant="secondary"
+                        className="place-locate-btn"
+                        onClick={() => setShowShelfModal(true)}
+                        title={t("Locate on virtual shelves")}
+                        aria-label={t("Locate on virtual shelves")}
+                      >
+                        <FontAwesomeIcon icon={faLightbulb} />
+                      </Button>
+                    )}
+                  </InputGroup>
+                </td>
+              </tr>
+            )}
+            {customFields.supportsPrice && (
+              <tr>
+                <th>{t("Purchasing price")}</th>
+                <td>
+                  <InputGroup size="sm" className="price-input-group">
+                    <InputGroup.Text className="price-icon-addon">
+                      <FontAwesomeIcon icon={faPen} />
+                    </InputGroup.Text>
+                    <Form.Control
+                      type="text"
+                      className="price-control"
+                      value={formState.price ?? ""}
+                      placeholder="0.00"
+                      data-field="price"
+                      onChange={onChange}
+                    />
+                    <InputGroup.Text className="price-currency-addon">
+                      {currency || "$"}
+                    </InputGroup.Text>
+                  </InputGroup>
+                </td>
+              </tr>
+            )}
+            {customFields.supportsCategories && (
+              <tr>
+                <th>{t(terminology.categories)}</th>
+                <td>
+                  <WorkCategoryButtons
+                    plugin={plugin}
+                    closeModal={onHide}
+                    categories={release.categories}
+                    onCategoriesChange={setFormCategories}
                   />
-                </span>
-                <span className="provider-link-icon">↗</span>
-              </Button>
+                </td>
+              </tr>
             )}
-          </div>
-
-          {navPosition && (
-            <div className="work-modal-nav">
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="work-modal-nav-btn"
-                disabled={!onNavigatePrev}
-                onClick={() => onNavigatePrev && requestAction(onNavigatePrev)}
-                title={t("Previous item")}
-                aria-label={t("Previous item")}
-              >
-                <FontAwesomeIcon icon={faChevronLeft} />
-              </Button>
-              <span className="work-modal-nav-count">
-                {navPosition.current} / {navPosition.total}
+            {renderExtraRows
+              ? renderExtraRows(release, { onHide, setFilter })
+              : null}
+          </tbody>
+        </Table>
+        {haveCustomFields && <hr />}
+        {renderExtraTabs
+          ? renderExtraTabs(instanceId, release, {
+              status: detailsStatus,
+              retry: () => setDetailsRetryCount((c) => c + 1),
+            })
+          : null}
+      </Modal.Body>
+      <Modal.Footer className="work-modal-footer">
+        <div className="work-modal-footer-left">
+          {providerUrl && (
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              href={providerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="provider-link-btn d-inline-flex align-items-center"
+              title={t(terminology.viewOnProvider || "View on {{provider}}", {
+                provider: plugin.getProviderInfo().name,
+              })}
+              aria-label={t(
+                terminology.viewOnProvider || "View on {{provider}}",
+                {
+                  provider: plugin.getProviderInfo().name,
+                },
+              )}
+            >
+              <span className="provider-logo-wrapper">
+                <img
+                  alt={plugin.getProviderInfo().name}
+                  className="provider-logo"
+                  src={plugin.getProviderInfo().logo}
+                />
               </span>
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="work-modal-nav-btn"
-                disabled={!onNavigateNext}
-                onClick={() => onNavigateNext && requestAction(onNavigateNext)}
-                title={t("Next item")}
-                aria-label={t("Next item")}
-              >
-                <FontAwesomeIcon icon={faChevronRight} />
-              </Button>
-            </div>
+              <span className="provider-link-icon">↗</span>
+            </Button>
           )}
+        </div>
 
-          <div className="work-modal-footer-actions">
-            {hasUnsavedChanges ? (
-              <Button
-                variant="primary"
-                size="sm"
-                className="work-modal-save-btn"
-                onClick={() => onSave(true)}
-              >
-                <FontAwesomeIcon icon={faCheck} />
-                <span>{t("Save")}</span>
-              </Button>
-            ) : (
-              <Button variant="secondary" size="sm" onClick={onHide}>
-                {t("Close")}
-              </Button>
-            )}
+        {navPosition && (
+          <div className="work-modal-nav">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              className="work-modal-nav-btn"
+              disabled={!onNavigatePrev}
+              onClick={() => onNavigatePrev && requestAction(onNavigatePrev)}
+              title={t("Previous item")}
+              aria-label={t("Previous item")}
+            >
+              <FontAwesomeIcon icon={faChevronLeft} />
+            </Button>
+            <span className="work-modal-nav-count">
+              {navPosition.current} / {navPosition.total}
+            </span>
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              className="work-modal-nav-btn"
+              disabled={!onNavigateNext}
+              onClick={() => onNavigateNext && requestAction(onNavigateNext)}
+              title={t("Next item")}
+              aria-label={t("Next item")}
+            >
+              <FontAwesomeIcon icon={faChevronRight} />
+            </Button>
           </div>
-        </Modal.Footer>
-      </Modal>
+        )}
+
+        <div className="work-modal-footer-actions">
+          {hasUnsavedChanges ? (
+            <Button
+              variant="primary"
+              size="sm"
+              className="work-modal-save-btn"
+              onClick={() => onSave(true)}
+            >
+              <FontAwesomeIcon icon={faCheck} />
+              <span>{t("Save")}</span>
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={onHide}>
+              {t("Close")}
+            </Button>
+          )}
+        </div>
+      </Modal.Footer>
     </>
+  )
+}
+
+// Keep the Modal shell mounted across item navigation to avoid flicker
+export const GenericWorkModal = (props) => {
+  const modalHandlersRef = useRef({})
+
+  return (
+    <Modal
+      show={true}
+      onHide={() => modalHandlersRef.current.onHide?.()}
+      className="WorkModal"
+      scrollable
+      fullscreen="sm-down"
+      onTouchStart={(e) => modalHandlersRef.current.onTouchStart?.(e)}
+      onTouchEnd={(e) => modalHandlersRef.current.onTouchEnd?.(e)}
+      onTouchCancel={() => modalHandlersRef.current.onTouchCancel?.()}
+    >
+      <WorkModalContent
+        key={props.instanceId}
+        {...props}
+        modalHandlersRef={modalHandlersRef}
+      />
+    </Modal>
   )
 }

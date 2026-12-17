@@ -405,7 +405,6 @@ export const Result = ({
           renderHeaderDetails={renderHeaderDetails}
           renderExtraRows={renderExtraRows}
           renderExtraTabs={renderExtraTabs}
-          key={activeInstanceId}
           instanceId={activeInstanceId}
           onClose={() => setActiveInstanceId(null)}
           onNavigatePrev={
