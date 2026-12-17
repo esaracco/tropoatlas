@@ -40,6 +40,48 @@ const SWIPE_EDGE_MARGIN = 25
 const SWIPE_EXCLUDED_SELECTOR =
   "input, textarea, select, [contenteditable='true'], .rating-container, .image-gallery"
 
+const inFlightDetails = new Map()
+
+// Fetch and cache item details once, persisting even if modal switches items
+const fetchAndCacheItemDetails = (plugin, instanceId, release) => {
+  const existing = inFlightDetails.get(instanceId)
+  if (existing) return existing
+
+  const request = plugin
+    .getItemDetails(release)
+    .then((updatedRelease) => {
+      if (!updatedRelease) return
+      const currentItems = useCollectionStore.getState().items
+      const latestItem = currentItems?.[instanceId]
+      if (!latestItem) return
+
+      // Apply only fields changed by getItemDetails to preserve local edits
+      const mergedItem = { ...latestItem }
+      for (const [key, value] of Object.entries(updatedRelease)) {
+        if (value !== release[key]) {
+          mergedItem[key] = value
+        }
+      }
+
+      const newItems = {
+        ...currentItems,
+        [instanceId]: mergedItem,
+      }
+      useCollectionStore.getState().setItems(newItems)
+      setLargeItem("items", newItems)
+    })
+    .catch((err) => {
+      console.warn("Could not enrich release details:", err)
+      throw err
+    })
+    .finally(() => {
+      inFlightDetails.delete(instanceId)
+    })
+
+  inFlightDetails.set(instanceId, request)
+  return request
+}
+
 const WorkModalContent = ({
   instanceId,
   onClose,
@@ -124,23 +166,13 @@ const WorkModalContent = ({
     let isMounted = true
     setDetailsStatus("loading")
 
-    plugin
-      .getItemDetails(release)
-      .then((updatedRelease) => {
-        if (!isMounted) return
-        if (updatedRelease) {
-          const currentItems = useCollectionStore.getState().items
-          const newItems = {
-            ...currentItems,
-            [instanceId]: { ...currentItems[instanceId], ...updatedRelease },
-          }
-          setItems(newItems)
-          setLargeItem("items", newItems)
+    fetchAndCacheItemDetails(plugin, instanceId, release)
+      .then(() => {
+        if (isMounted) {
+          setDetailsStatus("idle")
         }
-        setDetailsStatus("idle")
       })
-      .catch((err) => {
-        console.warn("Could not enrich release details:", err)
+      .catch(() => {
         if (isMounted) {
           setDetailsStatus("error")
         }
