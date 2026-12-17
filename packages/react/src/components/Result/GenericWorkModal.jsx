@@ -26,6 +26,8 @@ import {
   faChevronLeft,
   faChevronRight,
   faCheck,
+  faExpand,
+  faCompress,
 } from "@fortawesome/free-solid-svg-icons"
 
 import ConfirmModal from "../../ConfirmModal/index.jsx"
@@ -51,6 +53,8 @@ const WorkModalContent = ({
   shelfConfig,
   renderHeaderDetails,
   renderExtraRows,
+  isFullscreen,
+  onToggleFullscreen,
   modalHandlersRef,
 }) => {
   const terminology = getPluginTerminology(plugin)
@@ -448,6 +452,8 @@ const WorkModalContent = ({
     release?.externalUrl ||
     (plugin?.getItemExternalUrl ? plugin.getItemExternalUrl(release) : null)
 
+  const fullscreenLabel = isFullscreen ? t("Exit fullscreen") : t("Fullscreen")
+
   modalHandlersRef.current = {
     onHide,
     onTouchStart,
@@ -532,6 +538,16 @@ const WorkModalContent = ({
             </div>
           </div>
         </Modal.Title>
+        <button
+          type="button"
+          className="work-modal-fullscreen-btn d-none d-sm-inline-flex"
+          onClick={onToggleFullscreen}
+          title={fullscreenLabel}
+          aria-label={fullscreenLabel}
+          aria-pressed={isFullscreen}
+        >
+          <FontAwesomeIcon icon={isFullscreen ? faCompress : faExpand} />
+        </button>
       </Modal.Header>
       <Modal.Body>
         <Table borderless size="sm" className="work-meta-table">
@@ -748,6 +764,7 @@ const WorkModalContent = ({
 // Keep the Modal shell mounted across item navigation to avoid flicker
 export const GenericWorkModal = (props) => {
   const modalHandlersRef = useRef({})
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   return (
     <Modal
@@ -755,7 +772,7 @@ export const GenericWorkModal = (props) => {
       onHide={() => modalHandlersRef.current.onHide?.()}
       className="WorkModal"
       scrollable
-      fullscreen="sm-down"
+      fullscreen={isFullscreen ? true : "sm-down"}
       onTouchStart={(e) => modalHandlersRef.current.onTouchStart?.(e)}
       onTouchEnd={(e) => modalHandlersRef.current.onTouchEnd?.(e)}
       onTouchCancel={() => modalHandlersRef.current.onTouchCancel?.()}
@@ -763,6 +780,8 @@ export const GenericWorkModal = (props) => {
       <WorkModalContent
         key={props.instanceId}
         {...props}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
         modalHandlersRef={modalHandlersRef}
       />
     </Modal>

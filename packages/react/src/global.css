@@ -105,7 +105,7 @@ input.form-control-xs {
 }
 
 @media (min-width: 576px) {
-  .modal .modal-dialog {
+  .modal .modal-dialog:not(.modal-fullscreen) {
     max-width: 500px;
   }
 }
