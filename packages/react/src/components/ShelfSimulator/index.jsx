@@ -577,13 +577,8 @@ const ShelfSimulatorBody = ({
                 />
                 <span>
                   {t("Shelf {{shelf}}", { shelf: inspectedLed.shelfIndex + 1 })}{" "}
-                  · {t("LED {{led}}", { led: inspectedLed.ledIndex + 1 })}
+                  · {t("LED {{led}}", { led: inspectedLed.place })}
                 </span>
-                {inspectedLed.shelfIndex > 0 && (
-                  <span className="shelf-inspector-global-pos">
-                    (#{inspectedLed.place})
-                  </span>
-                )}
               </span>
 
               {previewItem ? (
