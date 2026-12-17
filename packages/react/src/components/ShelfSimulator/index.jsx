@@ -364,10 +364,6 @@ const ShelfSimulatorBody = ({
   }
 
   const activeCount = ledState.activeLeds.length
-  const activeCountLabel =
-    activeCount === 1
-      ? t("{{count}} active LED", { count: activeCount })
-      : t("{{count}} active LEDs", { count: activeCount })
 
   const outOfBoundsLabel =
     ledState.outOfBoundsCount === 1
@@ -388,26 +384,15 @@ const ShelfSimulatorBody = ({
     <>
       <div className="shelf-simulator-toolbar">
         <div className="shelf-simulator-title-group">
-          {!isModal && (
-            <>
-              <FontAwesomeIcon
-                icon={faLayerGroup}
-                className="text-muted"
-                aria-hidden="true"
-              />
-              <span className="shelf-simulator-title">
-                {t("Virtual shelves")}
-              </span>
-            </>
-          )}
+          <FontAwesomeIcon
+            icon={faLayerGroup}
+            className="text-muted"
+            aria-hidden="true"
+          />
+          <span className="shelf-simulator-title">{t("Virtual shelves")}</span>
           <span className="shelf-simulator-badge">
             {shelfConfig.shelves} × {shelfConfig.ledsPerShelf}
           </span>
-          {activeCount > 0 && (
-            <span className="shelf-simulator-badge shelf-simulator-badge-active">
-              {activeCountLabel}
-            </span>
-          )}
         </div>
 
         <div className="shelf-simulator-legend" aria-hidden="true">
@@ -434,8 +419,8 @@ const ShelfSimulatorBody = ({
           </span>
         </div>
 
-        {!isModal && (
-          <div className="shelf-simulator-actions">
+        <div className="shelf-simulator-actions">
+          {!isModal && (
             <button
               type="button"
               className="shelf-action-btn"
@@ -445,17 +430,19 @@ const ShelfSimulatorBody = ({
             >
               <FontAwesomeIcon icon={faExpand} />
             </button>
-            <button
-              type="button"
-              className="shelf-action-btn"
-              onClick={() => setShowShelfSimulator(false)}
-              title={t("Close")}
-              aria-label={t("Close")}
-            >
-              <FontAwesomeIcon icon={faTimes} />
-            </button>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            className="shelf-action-btn"
+            onClick={() =>
+              isModal ? onCloseModal?.() : setShowShelfSimulator(false)
+            }
+            title={t("Close")}
+            aria-label={t("Close")}
+          >
+            <FontAwesomeIcon icon={faTimes} />
+          </button>
+        </div>
       </div>
 
       <div
@@ -654,6 +641,17 @@ const ShelfSimulatorBody = ({
             </span>
           )}
 
+          {isModal && onCloseModal && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shelf-inspector-close-btn"
+              onClick={onCloseModal}
+            >
+              {t("Close")}
+            </Button>
+          )}
+
           {resizeHandlers && (
             <div
               role="separator"
@@ -799,16 +797,11 @@ export const ShelfSimulator = ({
           onHide={() => setShowShelfModal(false)}
           className="shelf-simulator-modal"
           backdropClassName="shelf-simulator-modal-backdrop"
+          aria-label={t("Virtual shelves")}
           scrollable
           fullscreen="sm-down"
           centered
         >
-          <Modal.Header closeButton>
-            <Modal.Title className="d-flex align-items-center gap-2 fs-6">
-              <FontAwesomeIcon icon={faLayerGroup} />
-              <span>{t("Virtual shelves")}</span>
-            </Modal.Title>
-          </Modal.Header>
           <Modal.Body>
             <ShelfSimulatorBody
               plugin={plugin}
@@ -824,15 +817,6 @@ export const ShelfSimulator = ({
               onCloseModal={() => setShowShelfModal(false)}
             />
           </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowShelfModal(false)}
-            >
-              {t("Close")}
-            </Button>
-          </Modal.Footer>
         </Modal>
       )}
     </>

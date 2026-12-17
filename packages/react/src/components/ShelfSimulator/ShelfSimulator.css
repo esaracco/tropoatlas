@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.5rem 0.75rem;
   padding: 0.45rem 0.85rem;
   background: var(--tropo-surface-2);
@@ -64,6 +64,8 @@
   font-weight: 600;
   color: var(--tropo-text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .shelf-simulator-badge {
@@ -74,11 +76,6 @@
   color: var(--tropo-text-muted);
   border: 1px solid var(--tropo-border);
   white-space: nowrap;
-}
-
-.shelf-simulator-badge-active {
-  color: var(--tropo-text);
-  border-color: var(--tropo-accent);
 }
 
 .shelf-simulator-legend {
@@ -108,6 +105,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  flex-shrink: 0;
 }
 
 .shelf-action-btn {
@@ -333,9 +331,14 @@
 .shelf-inspector-hint {
   color: var(--tropo-text-muted);
   font-style: italic;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.shelf-inspector-close-btn {
+  flex-shrink: 0;
 }
 
 .shelf-inspector-warning {
@@ -477,6 +480,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-radius: inherit;
 }
 
 .shelf-simulator-modal .shelf-simulator-stage {
@@ -505,11 +509,19 @@
 }
 
 @media (max-width: 767.98px) {
-  .shelf-simulator-legend {
-    display: none;
-  }
-
   .shelf-simulator-panel {
     max-height: 42vh;
+  }
+}
+
+@media (max-width: 480.98px) {
+  .shelf-simulator-title {
+    display: none;
+  }
+}
+
+@media (max-width: 404.98px) {
+  .shelf-simulator-legend {
+    display: none;
   }
 }
