@@ -619,9 +619,9 @@
       <section class="section section-subtle" id="hardware">
         <div class="container">
           <div class="section-header">
-            <span class="section-tag">Matériel IoT</span>
+            <span class="section-tag">Localisation visuelle</span>
             <h2 class="section-title">
-              Repérage physique sur vos étagères par LEDs connectées
+              Repérage sur vos étagères : simulateur virtuel ou rubans LED
             </h2>
             <p class="section-description">
               L'innovation maîtresse de Tropo<span class="brand-text-atlas"
@@ -638,40 +638,40 @@
                 Retrouvez vos œuvres en un clin d'œil
               </h3>
               <p class="hardware-desc">
-                Des bandeaux LED adressables fixés le long de vos étagères
-                illuminent les emplacements correspondant aux œuvres
-                sélectionnées ou aux filtres actifs. Fini les recherches
-                fastidieuses sur les tranches&nbsp;!
+                Visualisez immédiatement l'emplacement de vos œuvres ou de vos
+                filtres actifs sur le simulateur intégré — ou illuminez
+                directement vos vraies étagères avec des rubans LED. Fini les
+                recherches fastidieuses sur les tranches&nbsp;!
               </p>
 
               <ul class="hardware-list">
                 <li class="hardware-list-item">
                   <span class="hardware-bullet">1</span>
                   <span
-                    ><strong>Firmware ESP32-S3 Mini :</strong> Firmware C++
-                    ultra-léger (<code class="code-inline"
-                      >firmware/led-controller</code
-                    >) pilotant des bandeaux LED WS2812B via des requêtes HTTP
-                    locales.</span
+                    ><strong>Simulateur d'étagères intégré :</strong> Vue
+                    interactive de vos étagères (vinyles, DVDs ou livres)
+                    utilisable immédiatement, sans aucun matériel
+                    électronique.</span
                   >
                 </li>
                 <li class="hardware-list-item">
                   <span class="hardware-bullet">2</span>
                   <span
-                    ><strong>Pilote matériel centralisé :</strong> Package
-                    partagé autonome (<code class="code-inline"
-                      >@tropo/leds</code
-                    >) orchestrant les couleurs, luminosités et effets de
-                    clignotement.</span
+                    ><strong>Rubans LED en option (ESP32) :</strong> Un petit
+                    firmware open-source (<code class="code-inline"
+                      >firmware/led-controller</code
+                    >) permet de piloter des bandeaux LED adressables sur vos
+                    vraies étagères.</span
                   >
                 </li>
                 <li class="hardware-list-item">
                   <span class="hardware-bullet">3</span>
                   <span
-                    ><strong>Simulateur d'étagères virtuel :</strong> Vue
-                    interactive intégrée (vinyles, DVDs ou livres) avec rubans
-                    LED — fonctionne hors-ligne, sans matériel ESP32 ou en
-                    secours si votre montage est indisponible.</span
+                    ><strong>Pilote partagé :</strong> Un module commun (<code
+                      class="code-inline"
+                      >@tropo/leds</code
+                    >) gère les couleurs, la luminosité et le clignotement pour
+                    toutes les applications.</span
                   >
                 </li>
               </ul>
@@ -783,11 +783,11 @@
           <div class="pillars-grid">
             <article class="pillar-card" id="pillar-privacy">
               <span class="pillar-icon">🔒</span>
-              <h3 class="pillar-title">Vie privée & Local-First</h3>
+              <h3 class="pillar-title">Vie privée & Hors-ligne</h3>
               <p class="pillar-desc">
-                Aucun pistage, aucune télémétrie, aucun compte requis. Vos
-                collections restent strictement sur votre machine ou votre
-                serveur privé.
+                Aucun pistage, aucune télémétrie. Les applications tournent sur
+                votre propre machine et restent utilisables même sans connexion
+                internet.
               </p>
             </article>
 

@@ -605,9 +605,9 @@
       <section class="section section-subtle" id="hardware">
         <div class="container">
           <div class="section-header">
-            <span class="section-tag">IoT Hardware</span>
+            <span class="section-tag">Visual Locator</span>
             <h2 class="section-title">
-              Physical shelf location with connected LEDs
+              Shelf location: virtual simulator or connected LEDs
             </h2>
             <p class="section-description">
               The signature innovation of Tropo<span class="brand-text-atlas"
@@ -624,39 +624,38 @@
                 Find your items in the blink of an eye
               </h3>
               <p class="hardware-desc">
-                Addressable LED strips mounted along your shelves illuminate the
-                locations corresponding to selected works or active filters. No
-                more tedious searching on spines!
+                Spot selected works or active filters right away on the built-in
+                simulator — or light up your real shelves with addressable LED
+                strips. No more tedious searching on spines!
               </p>
 
               <ul class="hardware-list">
                 <li class="hardware-list-item">
                   <span class="hardware-bullet">1</span>
                   <span
-                    ><strong>ESP32-S3 Mini Firmware:</strong> Ultra-lightweight
-                    C++ firmware (<code class="code-inline"
-                      >firmware/led-controller</code
-                    >) driving WS2812B addressable LED strips via local HTTP
-                    requests.</span
+                    ><strong>Built-in Shelf Simulator:</strong> Interactive
+                    shelf view (vinyls, DVDs, or books) ready to use out of the
+                    box, with no electronics required.</span
                   >
                 </li>
                 <li class="hardware-list-item">
                   <span class="hardware-bullet">2</span>
                   <span
-                    ><strong>Centralized Hardware Driver:</strong> Shared
-                    standalone package (<code class="code-inline"
-                      >@tropo/leds</code
-                    >) orchestrating colors, brightness, and focus blink
-                    effects.</span
+                    ><strong>Optional LED Strips (ESP32):</strong> A lightweight
+                    open-source firmware (<code class="code-inline"
+                      >firmware/led-controller</code
+                    >) drives addressable LED strips along your real
+                    shelves.</span
                   >
                 </li>
                 <li class="hardware-list-item">
                   <span class="hardware-bullet">3</span>
                   <span
-                    ><strong>Virtual Shelf Simulator:</strong> Built-in
-                    interactive shelf view (vinyls, DVDs, or books) with LED
-                    strips — works offline, without ESP32 hardware, or as a
-                    fallback if your controller is unavailable.</span
+                    ><strong>Shared Driver:</strong> A common module (<code
+                      class="code-inline"
+                      >@tropo/leds</code
+                    >) manages colors, brightness, and blink effects across all
+                    apps.</span
                   >
                 </li>
               </ul>
@@ -765,11 +764,10 @@
           <div class="pillars-grid">
             <article class="pillar-card" id="pillar-privacy">
               <span class="pillar-icon">🔒</span>
-              <h3 class="pillar-title">Local-First & Privacy</h3>
+              <h3 class="pillar-title">Privacy & Offline</h3>
               <p class="pillar-desc">
-                Zero tracking, zero analytics, zero external account lock-in.
-                Your collection data remains strictly on your machine or private
-                server.
+                No tracking, no telemetry. The apps run on your own machine and
+                keep working even without an internet connection.
               </p>
             </article>
 
