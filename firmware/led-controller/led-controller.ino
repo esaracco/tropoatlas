@@ -14,6 +14,9 @@
 #define NUM_LEDS 200
 #define NUM_STRIPS 2
 
+// Set to true if strips are connected on the right (right-to-left).
+#define LED_STRIP_REVERSED false
+
 // Keep 2A headroom on the 5V 10A PSU for the ESP32 and thermal margin.
 #define LED_MAX_VOLTS 5
 #define LED_MAX_MILLIAMPS 8000
@@ -99,6 +102,10 @@ bool parseColor(const String& s, uint8_t& r, uint8_t& g, uint8_t& b) {
 
 /* ===================== LED LOGIC ===================== */
 
+int mapLedIndex(int ledIdx) {
+  return LED_STRIP_REVERSED ? (NUM_LEDS - 1 - ledIdx) : ledIdx;
+}
+
 void runAnimation() {
   const int totalLeds = NUM_STRIPS * NUM_LEDS;
   const uint8_t fadeAmount = 28;
@@ -113,7 +120,7 @@ void runAnimation() {
 
     if (i < totalLeds) {
       int stripIdx = i / NUM_LEDS;
-      int ledIdx = i % NUM_LEDS;
+      int ledIdx = mapLedIndex(i % NUM_LEDS);
       uint8_t hue = (uint8_t)((i * 255UL) / totalLeds);
       leds[stripIdx][ledIdx] = CHSV(hue, 255, 255);
     }
@@ -159,7 +166,7 @@ void applyLeds(const char* ledsArg, const char* colorArg, bool noreset, bool bli
       pos--;
 
       int stripIdx = pos / NUM_LEDS;
-      int ledIdx = pos % NUM_LEDS;
+      int ledIdx = mapLedIndex(pos % NUM_LEDS);
 
       targetLeds[stripIdx][ledIdx].setRGB(r, g, b);
       blinkMask[stripIdx][ledIdx] = blink;

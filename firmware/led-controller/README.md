@@ -76,12 +76,18 @@ Before uploading the firmware, configure the hardware macros and Wi-Fi credentia
 #define LED_PIN1 2
 #define LED_PIN2 3
 
-#define NUM_LEDS 200    // Number of LEDs per strip (adjust to shelf width)
-#define NUM_STRIPS 2    // Number of independent strips
+// Number of LEDs per strip (adjust to shelf width)
+#define NUM_LEDS 200
+// Number of independent strips
+#define NUM_STRIPS 2
+// Set to true if strips are connected on the right (right-to-left)
+#define LED_STRIP_REVERSED false
 
 #define WIFI_SSID "********"
 #define WIFI_PASSWORD "********"
 ```
+
+> 💡 **Right-side wiring:** By default (`LED_STRIP_REVERSED false`), strips are assumed to be wired on the left (LED `1` on the left, LED `NUM_LEDS` on the right). Set `LED_STRIP_REVERSED` to `true` if your strips are connected on the right so TropoAtlas logical indexing stays left-to-right on every shelf.
 
 Compile and upload the project to your ESP32.
 
