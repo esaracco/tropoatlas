@@ -82,54 +82,6 @@ void ledPingWatchdogCheck() {
   }
 }
 
-/* ===================== WIFI WATCHDOG ===================== */
-
-bool wifiDisconnected = false;
-uint32_t wifiDisconnectedSince = 0;
-uint32_t wifiLastReconnectAttempt = 0;
-
-bool isWifiConnected() {
-  return WiFi.status() == WL_CONNECTED &&
-         WiFi.localIP() != IPAddress(0, 0, 0, 0);
-}
-
-void wifiConnect() {
-  WiFi.persistent(false);
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.setSleep(false);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-}
-
-void wifiWatchdogCheck() {
-  if (isWifiConnected()) {
-    wifiDisconnected = false;
-    return;
-  }
-
-  uint32_t now = millis();
-
-  if (!wifiDisconnected) {
-    wifiDisconnected = true;
-    wifiDisconnectedSince = now;
-    wifiLastReconnectAttempt = now;
-    return;
-  }
-
-  // Reboot as a last resort if Wi-Fi stays down to reset the radio and LwIP.
-  if ((uint32_t)(now - wifiDisconnectedSince) >= WIFI_RESTART_TIMEOUT_MS) {
-    clearAllLeds(true);
-    ESP.restart();
-  }
-
-  if ((uint32_t)(now - wifiLastReconnectAttempt) >=
-      WIFI_RECONNECT_INTERVAL_MS) {
-    wifiLastReconnectAttempt = now;
-    WiFi.disconnect(false);
-    wifiConnect();
-  }
-}
-
 /* ===================== WEB SERVER ===================== */
 
 WebServer server(80);
@@ -148,21 +100,31 @@ bool parseColor(const String& s, uint8_t& r, uint8_t& g, uint8_t& b) {
 /* ===================== LED LOGIC ===================== */
 
 void runAnimation() {
-  for (int pass = 0; pass < 2; pass++) {
-    for (int strip = 0; strip < NUM_STRIPS; strip++) {
-      int s = pass ? (NUM_STRIPS - 1) - strip : strip;
-      for (int i = 0; i < NUM_LEDS; i++) {
-        if (i % 5 == 0) {
-          FastLED.clear();
-          leds[s][pass ? (NUM_LEDS - 1 - i) : i] = CRGB::DarkOrange;
-          FastLED.show();
-          yield();
-        }
-      }
+  const int totalLeds = NUM_STRIPS * NUM_LEDS;
+  const uint8_t fadeAmount = 28;
+  const int tailFrames = 35;
+
+  clearAllLeds(false);
+
+  for (int i = 0; i < totalLeds + tailFrames; i++) {
+    for (int s = 0; s < NUM_STRIPS; s++) {
+      fadeToBlackBy(leds[s], NUM_LEDS, fadeAmount);
     }
+
+    if (i < totalLeds) {
+      int stripIdx = i / NUM_LEDS;
+      int ledIdx = i % NUM_LEDS;
+      uint8_t hue = (uint8_t)((i * 255UL) / totalLeds);
+      leds[stripIdx][ledIdx] = CHSV(hue, 255, 255);
+    }
+
+    FastLED.show();
+    yield();
   }
+
   clearAllLeds(true);
   ledWatchdogClear();
+  ledPingWatchdogClear();
 }
 
 void applyLeds(const char* ledsArg, const char* colorArg, bool noreset, bool blink, float intensity) {
@@ -256,6 +218,60 @@ void onServerEventPing() {
   server.send(200, "application/json", "{\"status\":\"ok\"}");
 }
 
+/* ===================== WIFI WATCHDOG ===================== */
+
+bool wifiConnected = false;
+bool wifiReconnectPending = false;
+uint32_t wifiDisconnectedSince = 0;
+uint32_t wifiLastReconnectAttempt = 0;
+
+bool isWifiConnected() {
+  return WiFi.status() == WL_CONNECTED &&
+         WiFi.localIP() != IPAddress(0, 0, 0, 0);
+}
+
+void wifiConnect() {
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.setSleep(false);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
+void wifiWatchdogCheck() {
+  if (isWifiConnected()) {
+    if (!wifiConnected) {
+      wifiConnected = true;
+      wifiReconnectPending = false;
+      runAnimation();
+    }
+    return;
+  }
+
+  wifiConnected = false;
+  uint32_t now = millis();
+
+  if (!wifiReconnectPending) {
+    wifiReconnectPending = true;
+    wifiDisconnectedSince = now;
+    wifiLastReconnectAttempt = now;
+    return;
+  }
+
+  // Reboot as a last resort if Wi-Fi stays down to reset the radio and LwIP.
+  if ((uint32_t)(now - wifiDisconnectedSince) >= WIFI_RESTART_TIMEOUT_MS) {
+    clearAllLeds(true);
+    ESP.restart();
+  }
+
+  if ((uint32_t)(now - wifiLastReconnectAttempt) >=
+      WIFI_RECONNECT_INTERVAL_MS) {
+    wifiLastReconnectAttempt = now;
+    WiFi.disconnect(false);
+    wifiConnect();
+  }
+}
+
 /* ===================== SETUP / LOOP ===================== */
 
 void setup() {
@@ -276,10 +292,6 @@ void setup() {
   server.on("/ping", HTTP_GET, onServerEventPing);
   server.on("/leds", HTTP_POST, onServerEventLeds);
   server.begin();
-
-  if (isWifiConnected()) {
-    runAnimation();
-  }
 }
 
 void loop() {
