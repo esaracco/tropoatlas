@@ -83,12 +83,12 @@ export const clearAllCaches = async (keysToPreserve = []) => {
     ),
   )
 
-  // 1. Caches API
+  // 1. Caches API (preserve Workbox PWA precaches)
   if (typeof caches !== "undefined") {
     try {
       const cacheNames = await caches.keys()
       for (const cname of cacheNames) {
-        if (!preservedKeys.has(cname)) {
+        if (!preservedKeys.has(cname) && !cname.startsWith("workbox-")) {
           await caches.delete(cname)
         }
       }

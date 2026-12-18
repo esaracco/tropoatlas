@@ -124,21 +124,17 @@ export class TMDBPlugin extends BasePlugin {
 
   // Fetch genres dictionary from TMDB
   async #fetchGenreMap(language = "fr-FR") {
-    try {
-      const data = await this.#request(
-        "3/genre/movie/list",
-        `language=${language}`,
-      )
-      const map = {}
-      if (data && data.genres) {
-        for (const g of data.genres) {
-          map[g.id] = g.name
-        }
+    const data = await this.#request(
+      "3/genre/movie/list",
+      `language=${language}`,
+    )
+    const map = {}
+    if (data && data.genres) {
+      for (const g of data.genres) {
+        map[g.id] = g.name
       }
-      return map
-    } catch {
-      return {}
     }
+    return map
   }
 
   // Fetch list contents, returning items array and comments map
@@ -155,17 +151,17 @@ export class TMDBPlugin extends BasePlugin {
         `4/list/${cleanId}`,
         `page=${page}&language=${language}&nocache=${nocache}`,
       )
-      if (data && Array.isArray(data.results)) {
-        items.push(...data.results)
-        // Merge comments from each page into a single map
-        if (data.comments && typeof data.comments === "object") {
-          Object.assign(comments, data.comments)
-        }
-        totalPages = data.total_pages || 1
-        page++
-      } else {
-        break
+      if (!data || !Array.isArray(data.results)) {
+        throw new Error("Invalid TMDB list response.")
       }
+
+      items.push(...data.results)
+      // Merge comments from each page into a single map
+      if (data.comments && typeof data.comments === "object") {
+        Object.assign(comments, data.comments)
+      }
+      totalPages = data.total_pages || 1
+      page++
     }
 
     return { items, comments }
@@ -196,8 +192,13 @@ export class TMDBPlugin extends BasePlugin {
         overview: data.overview || "",
         backdrop: data.backdrop_path,
       }
-    } catch {
-      return null
+    } catch (err) {
+      // Allow missing or non-movie items (404) without aborting the sync,
+      // but propagate network or server errors to protect the local cache.
+      if (err.message?.includes("(404)")) {
+        return null
+      }
+      throw err
     }
   }
 

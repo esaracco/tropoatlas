@@ -18,7 +18,7 @@ export const syncCollection = async ({
   onWarning,
   onError,
 } = {}) => {
-  if (useAppStore.getState().isSyncing) return
+  if (useAppStore.getState().isSyncing) return false
 
   const setIsSyncing = useAppStore.getState().setIsSyncing
   const setProgress = useAppStore.getState().setProgress
@@ -39,16 +39,14 @@ export const syncCollection = async ({
     )
     const isFullSync = forceRefresh || isTargetChanged
 
-    if (isFullSync) {
-      await clearAllCaches(plugin.getPreservedKeys())
-      useCollectionStore.getState().clearFilters()
-      useAppStore.getState().setSearchStr("")
-    }
+    const existingItems = isFullSync
+      ? {}
+      : useCollectionStore.getState().items ||
+        (await getLargeItem("items")) ||
+        {}
 
-    const currentItems =
-      useCollectionStore.getState().items || (await getLargeItem("items")) || {}
-    const existingItems = isFullSync ? {} : currentItems
-
+    // Fetch remote data before clearing local caches so a failed sync never
+    // destroys existing offline data.
     const items = await plugin.getCollection(
       (prog) => {
         setProgress(prog)
@@ -60,6 +58,12 @@ export const syncCollection = async ({
         onWarning,
       },
     )
+
+    if (isFullSync) {
+      await clearAllCaches(plugin.getPreservedKeys())
+      useCollectionStore.getState().clearFilters()
+      useAppStore.getState().setSearchStr("")
+    }
 
     setItems(items)
     setDisplayCount(Object.keys(items).length)
@@ -115,6 +119,8 @@ export const syncCollection = async ({
     if (currentSyncId) {
       setItem("syncIdentifier", currentSyncId)
     }
+
+    return true
   } catch (e) {
     console.error("Sync error:", e)
     const isOnline =
@@ -126,6 +132,7 @@ export const syncCollection = async ({
         : _("An error occurred while using the {{provider}} API!")
       onError(msg, { provider: providerName })
     }
+    return false
   } finally {
     setIsSyncing(false)
   }
@@ -144,15 +151,10 @@ export const initCollectionStorage = async ({
   const schemaVersionKey = "schemaVersion"
   const cachedSchemaVersion = getItem(schemaVersionKey)
   const currentSchemaVersion = String(schemaVersion)
+  const isSchemaChanged = cachedSchemaVersion !== currentSchemaVersion
 
   const defaultSort = plugin.getDefaultSort?.() || "added_desc"
   const validSortFields = plugin.getValidSortFields?.() || ["added"]
-
-  if (cachedSchemaVersion !== currentSchemaVersion) {
-    await clearAllCaches(plugin.getPreservedKeys())
-    useCollectionStore.getState().setSort(defaultSort)
-    setItem(schemaVersionKey, currentSchemaVersion)
-  }
 
   const currentSort = useCollectionStore.getState().sort
   const [sortField] = (currentSort || "").split("_")
@@ -171,25 +173,22 @@ export const initCollectionStorage = async ({
     const isTargetChanged = Boolean(
       previousSyncId && currentSyncId && previousSyncId !== currentSyncId,
     )
+    const needsFullSync = isTargetChanged || isSchemaChanged
 
-    if (isTargetChanged) {
-      await clearAllCaches(plugin.getPreservedKeys())
-      useCollectionStore.getState().clearFilters()
-      useAppStore.getState().setSearchStr("")
-    }
-
-    const [cachedItems, cachedCategories, cachedCreators] = await Promise.all([
-      getLargeItem("items"),
-      Promise.resolve(getItem("categories")),
-      Promise.resolve(getItem("creators")),
-    ])
+    const [cachedItems, cachedCategories, cachedCreators] = needsFullSync
+      ? [null, null, null]
+      : await Promise.all([
+          getLargeItem("items"),
+          Promise.resolve(getItem("categories")),
+          Promise.resolve(getItem("creators")),
+        ])
 
     const hasCachedItems =
       cachedItems &&
       typeof cachedItems === "object" &&
       Object.keys(cachedItems).length > 0
 
-    if (!isTargetChanged && hasCachedItems) {
+    if (!needsFullSync && hasCachedItems) {
       if (!previousSyncId && currentSyncId) {
         setItem("syncIdentifier", currentSyncId)
       }
@@ -212,13 +211,17 @@ export const initCollectionStorage = async ({
       setDisplayCount(Object.keys(cachedItems).length)
       setLoading(false)
     } else {
-      await syncCollection({
+      const synced = await syncCollection({
         plugin,
-        forceRefresh: isTargetChanged,
+        forceRefresh: needsFullSync,
         onProgress,
         onWarning,
         onError,
       })
+      if (synced && isSchemaChanged) {
+        useCollectionStore.getState().setSort(defaultSort)
+        setItem(schemaVersionKey, currentSchemaVersion)
+      }
       setLoading(false)
     }
   } catch (e) {

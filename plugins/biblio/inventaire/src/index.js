@@ -566,20 +566,16 @@ export class InventairePlugin extends BasePlugin {
       const queryParams = batch
         .map((u) => `uris=${encodeURIComponent(u)}`)
         .join("&")
-      try {
-        // Relatives: wdt:P50 (author), wdt:P629 (work), wdt:P123 (publisher),
-        // wdt:P655 (translator)
-        const res = await this.#request(
-          `api/entities/by-uris?${queryParams}&relatives=wdt:P50&relatives=wdt:P629&relatives=wdt:P123&relatives=wdt:P655`,
-        )
-        if (res?.entities) {
-          Object.assign(entitiesMap, res.entities)
-        }
-        if (res?.redirects) {
-          Object.assign(redirectsMap, res.redirects)
-        }
-      } catch (err) {
-        console.warn("Inventaire entities batch error:", err)
+      // Relatives: wdt:P50 (author), wdt:P629 (work), wdt:P123 (publisher),
+      // wdt:P655 (translator)
+      const res = await this.#request(
+        `api/entities/by-uris?${queryParams}&relatives=wdt:P50&relatives=wdt:P629&relatives=wdt:P123&relatives=wdt:P655`,
+      )
+      if (res?.entities) {
+        Object.assign(entitiesMap, res.entities)
+      }
+      if (res?.redirects) {
+        Object.assign(redirectsMap, res.redirects)
       }
 
       if (onProgress) {
