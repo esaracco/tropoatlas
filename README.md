@@ -2,7 +2,7 @@
 
 [![GPL License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE) [![Website](https://img.shields.io/badge/website-www.tropoatlas.fr-indigo.svg)](https://www.tropoatlas.fr) [![Made with React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://reactjs.org/) [![Vite](https://img.shields.io/badge/Vite-B73BFE.svg)](https://vitejs.dev/)
 
-**TropoAtlas is a suite of free software applications designed to organize, enrich, and physically locate media collections (music, movies, books) on your shelves using connected IoT LED strips.**
+**TropoAtlas is a suite of free software web applications to organize, explore, and locate your media collections (music, movies, books) on shelves via connected IoT LED strips or a built-in virtual simulator.**
 
 > _Visit the official presentation portal: [www.tropoatlas.fr](https://www.tropoatlas.fr)_
 >

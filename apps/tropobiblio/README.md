@@ -2,7 +2,7 @@
 
 [![GPL License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE) [![Inventaire API](https://img.shields.io/badge/Powered%20by-Inventaire-2e7d32.svg)](https://inventaire.io/) [![Made with React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://reactjs.org/) [![Vite](https://img.shields.io/badge/Vite-B73BFE.svg)](https://vitejs.dev/)
 
-**TropoBiblio is a free software book collection manager, part of the [TropoAtlas](../../README.md) suite. Synchronize your books from [Inventaire.io](https://inventaire.io/), customize your metadata, enrich entries with open knowledge (Wikipedia, BnF, Open Library, Wikidata), and instantly locate your books on your shelves using connected LED strips.**
+**TropoBiblio is a free software book collection manager, part of the [TropoAtlas](../../README.md) suite. Synchronize your books from [Inventaire.io](https://inventaire.io/), customize your metadata, enrich entries with open knowledge (Wikipedia, BnF, Open Library, Wikidata), and instantly locate your books on your shelves via connected LED strips or a built-in virtual simulator.**
 
 <div align="center"><img src="public/icon-180.png" alt="TropoBiblio logo" /></div>
 
