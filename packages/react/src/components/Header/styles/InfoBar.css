@@ -81,6 +81,50 @@
   opacity: 0.8;
 }
 
+.InfoBar .infobar-density {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--tropo-border);
+  background: var(--tropo-surface);
+}
+
+.InfoBar .infobar-density-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--tropo-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.InfoBar .infobar-density-btn:hover,
+.InfoBar .infobar-density-btn:focus-visible {
+  color: var(--tropo-text);
+  background: var(--tropo-surface-3);
+  outline: none;
+}
+
+.InfoBar .infobar-density-btn.is-active {
+  background: var(--tropo-accent);
+  color: var(--tropo-bg);
+}
+
+.InfoBar .infobar-density-icon {
+  display: block;
+}
+
 /* Flatten chip group into the parent flex flow so all items wrap together */
 .InfoBar .infobar-chips {
   display: contents;

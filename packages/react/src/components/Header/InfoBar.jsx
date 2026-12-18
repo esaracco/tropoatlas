@@ -17,6 +17,48 @@ import {
 
 import "./styles/InfoBar.css"
 
+// Render a minimal grid icon representing density level (3x3, 2x2, or 1x1)
+const DensityGridIcon = ({ count }) => {
+  const gap = count === 3 ? 1.5 : 2
+  const size = (12 - gap * (count - 1)) / count
+  const radius = count === 3 ? 0.6 : count === 2 ? 1 : 2
+  const cells = []
+
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      cells.push(
+        <rect
+          key={`${row}-${col}`}
+          x={1 + col * (size + gap)}
+          y={1 + row * (size + gap)}
+          width={size}
+          height={size}
+          rx={radius}
+        />,
+      )
+    }
+  }
+
+  return (
+    <svg
+      className="infobar-density-icon"
+      viewBox="0 0 14 14"
+      width="13"
+      height="13"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      {cells}
+    </svg>
+  )
+}
+
+const DENSITY_OPTIONS = [
+  { id: "compact", count: 3 },
+  { id: "normal", count: 2 },
+  { id: "large", count: 1 },
+]
+
 export const InfoBar = ({ plugin }) => {
   const loading = useAppStore((s) => s.loading)
   const displayCount = useAppStore((s) => s.displayCount)
@@ -25,6 +67,8 @@ export const InfoBar = ({ plugin }) => {
   const setSearchStr = useAppStore((s) => s.setSearchStr)
   const sort = useCollectionStore((s) => s.sort)
   const setSort = useCollectionStore((s) => s.setSort)
+  const gridDensity = useCollectionStore((s) => s.gridDensity)
+  const setGridDensity = useCollectionStore((s) => s.setGridDensity)
   const selected = useCollectionStore((s) => s.selected)
   const setFilter = useCollectionStore((s) => s.setFilter)
   const clearFilters = useCollectionStore((s) => s.clearFilters)
@@ -126,6 +170,13 @@ export const InfoBar = ({ plugin }) => {
     setSort(`${field}_${dir === "desc" ? "asc" : "desc"}`)
   }
 
+  const densityLabels = {
+    compact: t("Compact"),
+    normal: t("Normal"),
+    large: t("Large"),
+  }
+  const activeDensity = densityLabels[gridDensity] ? gridDensity : "normal"
+
   return (
     <div className={`InfoBar${noResult ? " noresult" : ""}`}>
       {!isOnline && <span className="offline-badge">{t("Offline mode")}</span>}
@@ -183,18 +234,43 @@ export const InfoBar = ({ plugin }) => {
       )}
 
       {displayCount > 0 && (
-        <span className="infobar-sort">
-          <span>{t("by")}</span>
-          <button
-            type="button"
-            className="infobar-sort-btn"
-            onClick={toggleSortDirection}
-            title={t("Toggle sort direction")}
-            aria-label={t("Toggle sort direction")}
+        <>
+          <span className="infobar-sort">
+            <span>{t("by")}</span>
+            <button
+              type="button"
+              className="infobar-sort-btn"
+              onClick={toggleSortDirection}
+              title={t("Toggle sort direction")}
+              aria-label={t("Toggle sort direction")}
+            >
+              {renderSortLabel(sort)}
+            </button>
+          </span>
+          <div
+            className="infobar-density"
+            role="group"
+            aria-label={t("Grid density")}
           >
-            {renderSortLabel(sort)}
-          </button>
-        </span>
+            {DENSITY_OPTIONS.map((option) => {
+              const isActive = activeDensity === option.id
+              const label = densityLabels[option.id]
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`infobar-density-btn${isActive ? " is-active" : ""}`}
+                  onClick={() => setGridDensity(option.id)}
+                  title={`${t("Grid density")}: ${label}`}
+                  aria-label={`${t("Grid density")}: ${label}`}
+                  aria-pressed={isActive}
+                >
+                  <DensityGridIcon count={option.count} />
+                </button>
+              )
+            })}
+          </div>
+        </>
       )}
     </div>
   )

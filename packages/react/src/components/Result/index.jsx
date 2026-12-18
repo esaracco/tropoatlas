@@ -32,8 +32,11 @@ const GridList = React.forwardRef(({ style, ...props }, ref) => (
 ))
 GridList.displayName = "GridList"
 
-const MIN_TARGET_CARD_WIDTH = 120
-const MAX_TARGET_CARD_WIDTH = 170
+const GRID_DENSITY_PRESETS = {
+  compact: { min: 92, max: 128 },
+  normal: { min: 120, max: 170 },
+  large: { min: 165, max: 240 },
+}
 const MIN_VIEWPORT_WIDTH = 360
 const MAX_VIEWPORT_WIDTH = 1400
 
@@ -78,6 +81,7 @@ export const Result = ({
   const selected = useCollectionStore((s) => s.selected)
   const releases = useCollectionStore((s) => s.items)
   const sort = useCollectionStore((s) => s.sort)
+  const gridDensity = useCollectionStore((s) => s.gridDensity)
   const turnOffLeds = useRef(false)
   const winWidth = useWindowWidth(0)
   const ledsEnabled = setLeds || Boolean(shelfConfig)
@@ -355,6 +359,8 @@ export const Result = ({
   ])
 
   // Interpolate target card width between narrow and wide viewports
+  const densityPreset =
+    GRID_DENSITY_PRESETS[gridDensity] || GRID_DENSITY_PRESETS.normal
   const availableWidth = Math.max(0, winWidth - scrollbarWidth - 1)
   const ratio = Math.min(
     1,
@@ -365,8 +371,7 @@ export const Result = ({
     ),
   )
   const targetCardWidth =
-    MIN_TARGET_CARD_WIDTH +
-    ratio * (MAX_TARGET_CARD_WIDTH - MIN_TARGET_CARD_WIDTH)
+    densityPreset.min + ratio * (densityPreset.max - densityPreset.min)
   const itemsPerRow = Math.max(2, Math.round(availableWidth / targetCardWidth))
   const cellWidth = availableWidth / itemsPerRow
   const cardGap = winWidth < 576 ? 4 : 6
@@ -416,7 +421,9 @@ export const Result = ({
           navPosition={navPosition}
         />
       )}
-      <div className="Result">
+      <div
+        className={`Result${gridDensity === "compact" ? " Result--compact" : ""}`}
+      >
         {isSyncing && (
           <div className="sync-overlay">
             <div className="sync-card">

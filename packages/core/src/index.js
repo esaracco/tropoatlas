@@ -73,6 +73,7 @@ export const useCollectionStore = create(
       },
       // 'creator', 'title', 'added_desc', etc.
       sort: "added_desc",
+      gridDensity: "normal",
 
       // Actions
       setItems: (items) => set({ items }),
@@ -91,6 +92,7 @@ export const useCollectionStore = create(
         })),
 
       setSort: (sort) => set({ sort }),
+      setGridDensity: (gridDensity) => set({ gridDensity }),
     }),
     {
       // unique name for localStorage
@@ -99,6 +101,7 @@ export const useCollectionStore = create(
       partialize: (state) => ({
         sort: state.sort,
         selected: state.selected,
+        gridDensity: state.gridDensity,
       }),
     },
   ),
