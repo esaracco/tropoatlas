@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { buildCanonicalCategoryMap } from "./utils.js"
 
 /**
  * @typedef {Object} ProviderInfo
@@ -107,12 +108,14 @@ export class BasePlugin {
   }
 
   /**
-   * Extracts unique categories from a map of items.
+   * Extracts unique canonical categories from a map of items.
    * @param {Object} items - Map of collection items.
    * @returns {string[]} Sorted array of category strings.
    */
-  getCategories(items) {
-    throw new Error("getCategories() must be implemented by the plugin.")
+  getCategories(items = {}) {
+    return Array.from(buildCanonicalCategoryMap(items).values()).sort((a, b) =>
+      a.localeCompare(b),
+    )
   }
 
   /**

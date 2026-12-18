@@ -9,6 +9,9 @@ import {
   FIELD_PRICE,
   FIELD_RATING,
   FIELD_CATEGORIES,
+  normalizeCategoryKey,
+  buildCanonicalCategoryMap,
+  alignCategories,
 } from "./utils"
 import { it, expect } from "vitest"
 
@@ -154,4 +157,57 @@ it("updateTag replaces existing aliases with canonical tag name", () => {
   expect(updateTag(text, FIELD_RATING, "")).toBe(
     "genre: Roman, emplacement: 10, prix: 15 €",
   )
+})
+
+it("normalizeCategoryKey ignores case, diacritics, and extra spaces", () => {
+  expect(normalizeCategoryKey("Variété française")).toBe("variete francaise")
+  expect(normalizeCategoryKey("Variété Française")).toBe("variete francaise")
+  expect(normalizeCategoryKey("  variete  francaise ")).toBe(
+    "variete francaise",
+  )
+  expect(normalizeCategoryKey("R&B")).toBe("r&b")
+  expect(normalizeCategoryKey("Chœur")).toBe("choeur")
+  expect(normalizeCategoryKey("")).toBe("")
+  expect(normalizeCategoryKey(null)).toBe("")
+})
+
+it("buildCanonicalCategoryMap picks majority label and smart tie-breakers", () => {
+  const items = {
+    1: { categories: ["Variété française", "R&B", "Sci-Fi"] },
+    2: { categories: ["Variété française", "Variete francaise"] },
+    3: { categories: ["Variété Française", "Électro"] },
+    4: { categories: ["Electro", "Post-Punk"] },
+    5: { categories: ["Post-punk", "bande dessinée"] },
+    6: { categories: ["Bande dessinée"] },
+  }
+
+  const map = buildCanonicalCategoryMap(items)
+
+  // Majority wins (2 vs 1 vs 1)
+  expect(map.get("variete francaise")).toBe("Variété française")
+  // Accented variant wins on tie (1 vs 1)
+  expect(map.get("electro")).toBe("Électro")
+  // Fewer uppercase wins on tie when both start with uppercase (1 vs 1)
+  expect(map.get("post-punk")).toBe("Post-punk")
+  // Capitalized variant wins over all-lowercase on tie (1 vs 1)
+  expect(map.get("bande dessinee")).toBe("Bande dessinée")
+  // Acronyms and single-variant labels keep their exact casing
+  expect(map.get("r&b")).toBe("R&B")
+  expect(map.get("sci-fi")).toBe("Sci-Fi")
+})
+
+it("alignCategories maps raw categories to canonical labels and deduplicates", () => {
+  const canonicalMap = new Map([
+    ["variete francaise", "Variété française"],
+    ["electro", "Électro"],
+  ])
+
+  expect(
+    alignCategories(
+      ["Variété Française", "Variete francaise", "Electro", "R&B"],
+      canonicalMap,
+    ),
+  ).toEqual(["Électro", "R&B", "Variété française"])
+  expect(alignCategories([], canonicalMap)).toEqual([])
+  expect(alignCategories(null, canonicalMap)).toEqual([])
 })

@@ -240,3 +240,92 @@ export const updateTag = (text, tag, value) => {
   const separator = /[\r\n;,|]$/.test(trimmed) ? " " : ", "
   return `${trimmed}${separator}${tagFormatted}`
 }
+
+// Produces a case- and diacritic-insensitive key for category matching
+export const normalizeCategoryKey = (value) => {
+  if (typeof value !== "string") return ""
+  return cleanText(value)
+    .normalize("NFD")
+    .replace(RE_DIACRITICS, "")
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/œ/g, "oe")
+}
+
+const countDiacritics = (value) =>
+  (value.normalize("NFD").match(RE_DIACRITICS) || []).length
+
+const countUppercase = (value) => (value.match(/\p{Lu}/gu) || []).length
+
+const startsWithUppercase = (value) => /^\p{Lu}/u.test(value)
+
+// Compares two category variants to pick the best canonical label
+const compareCategoryVariants = ([labelA, countA], [labelB, countB]) => {
+  // Higher occurrence frequency wins
+  if (countA !== countB) return countB - countA
+
+  // Prefer variant with more diacritics on ties
+  const diacriticsDiff = countDiacritics(labelB) - countDiacritics(labelA)
+  if (diacriticsDiff !== 0) return diacriticsDiff
+
+  // Prefer capitalized variant over all-lowercase on ties
+  const capA = startsWithUppercase(labelA) ? 1 : 0
+  const capB = startsWithUppercase(labelB) ? 1 : 0
+  if (capA !== capB) return capB - capA
+
+  // Prefer fewer uppercase letters (e.g. sentence case over title case)
+  const upperDiff = countUppercase(labelA) - countUppercase(labelB)
+  if (upperDiff !== 0) return upperDiff
+
+  return labelA.localeCompare(labelB)
+}
+
+// Maps each normalized category key to its canonical display label
+export const buildCanonicalCategoryMap = (items = {}) => {
+  const groupedCounts = new Map()
+  const list = Array.isArray(items) ? items : Object.values(items || {})
+
+  for (const item of list) {
+    if (!Array.isArray(item?.categories)) continue
+    for (const raw of item.categories) {
+      if (typeof raw !== "string") continue
+      const label = raw.trim()
+      const key = normalizeCategoryKey(label)
+      if (!key) continue
+      let variants = groupedCounts.get(key)
+      if (!variants) {
+        variants = new Map()
+        groupedCounts.set(key, variants)
+      }
+      variants.set(label, (variants.get(label) || 0) + 1)
+    }
+  }
+
+  const canonicalMap = new Map()
+  for (const [key, variants] of groupedCounts.entries()) {
+    let best = null
+    for (const entry of variants.entries()) {
+      if (!best || compareCategoryVariants(entry, best) < 0) {
+        best = entry
+      }
+    }
+    if (best) canonicalMap.set(key, best[0])
+  }
+
+  return canonicalMap
+}
+
+// Aligns an item's categories to canonical labels without mutating the source
+export const alignCategories = (categories, canonicalMap) => {
+  if (!Array.isArray(categories) || categories.length === 0) return []
+  const seen = new Set()
+  const aligned = []
+  for (const raw of categories) {
+    if (typeof raw !== "string") continue
+    const key = normalizeCategoryKey(raw)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    aligned.push(canonicalMap?.get(key) || raw.trim())
+  }
+  return aligned.sort((a, b) => a.localeCompare(b))
+}

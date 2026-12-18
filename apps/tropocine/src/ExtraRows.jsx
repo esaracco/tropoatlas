@@ -1,20 +1,30 @@
-import React from "react"
+import React, { useMemo } from "react"
 import { useTranslation } from "react-i18next"
+import {
+  useCollectionStore,
+  buildCanonicalCategoryMap,
+  alignCategories,
+} from "@tropo/core"
 
 // Render interactive genre and cast filter rows for films
 export const ExtraRows = ({ item, onHide, setFilter }) => {
   const { t } = useTranslation()
+  const items = useCollectionStore((s) => s.items)
+  const displayCategories = useMemo(
+    () => alignCategories(item?.categories, buildCanonicalCategoryMap(items)),
+    [item?.categories, items],
+  )
 
   if (!item) return null
 
   return (
     <>
-      {item.categories && item.categories.length > 0 && (
+      {displayCategories.length > 0 && (
         <tr>
           <th>{t("Genres")}</th>
           <td>
             <div className="d-flex flex-wrap gap-1">
-              {item.categories.map((c, i) => (
+              {displayCategories.map((c, i) => (
                 <span
                   key={i}
                   className="genre-tag"

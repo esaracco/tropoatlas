@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react"
 import { useCollectionStore } from "@tropo/core"
 import { useTranslation } from "react-i18next"
 import { ButtonModal, HeaderButton, Search } from "../../index.js"
-import { normalize, getItem } from "@tropo/core"
+import { normalize, getItem, normalizeCategoryKey } from "@tropo/core"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faClose,
@@ -114,9 +114,18 @@ export const Header = ({
 
   const customFields = getItem("customFieldsInfo") || {}
 
-  const allCategories = Array.from(
-    new Set([...categories, ...selected.categories]),
-  ).sort()
+  const categoryByKey = new Map(
+    categories.map((c) => [normalizeCategoryKey(c), c]),
+  )
+  for (const c of selected.categories) {
+    const key = normalizeCategoryKey(c)
+    if (key && !categoryByKey.has(key)) {
+      categoryByKey.set(key, c)
+    }
+  }
+  const allCategories = Array.from(categoryByKey.values()).sort((a, b) =>
+    a.localeCompare(b),
+  )
   const allCreators = Array.from(
     new Set([...creators, ...selected.creators]),
   ).sort()

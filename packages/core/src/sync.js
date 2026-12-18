@@ -1,4 +1,5 @@
 import { useAppStore, useCollectionStore } from "./index.js"
+import { normalizeCategoryKey } from "./utils.js"
 import {
   setLargeItem,
   getLargeItem,
@@ -69,13 +70,23 @@ export const syncCollection = async ({
     const creators = plugin.getCreators ? plugin.getCreators(items) : []
     setCreators(creators)
 
-    // Prune stale filter selections if items were removed
+    // Prune stale filter selections and align with canonical category labels
     const selected = useCollectionStore.getState().selected
     if (selected?.categories?.length) {
-      const validCategories = selected.categories.filter((c) =>
-        categories.includes(c),
+      const canonicalByKey = new Map(
+        categories.map((c) => [normalizeCategoryKey(c), c]),
       )
-      if (validCategories.length !== selected.categories.length) {
+      const validCategories = Array.from(
+        new Set(
+          selected.categories
+            .map((c) => canonicalByKey.get(normalizeCategoryKey(c)))
+            .filter(Boolean),
+        ),
+      )
+      const hasChanged =
+        validCategories.length !== selected.categories.length ||
+        validCategories.some((c, i) => c !== selected.categories[i])
+      if (hasChanged) {
         useCollectionStore.getState().setFilter("categories", validCategories)
       }
     }
@@ -183,7 +194,11 @@ export const initCollectionStorage = async ({
         setItem("syncIdentifier", currentSyncId)
       }
       setItems(cachedItems)
-      setCategories(cachedCategories || [])
+      const categoriesList = plugin.getCategories
+        ? plugin.getCategories(cachedItems)
+        : cachedCategories || []
+      setCategories(categoriesList)
+      setItem("categories", categoriesList)
 
       const creatorsList = plugin.getCreators
         ? plugin.getCreators(cachedItems)

@@ -368,18 +368,6 @@ export class TMDBPlugin extends BasePlugin {
     return url
   }
 
-  getCategories(items = {}) {
-    const set = new Set()
-    for (const item of Object.values(items)) {
-      if (Array.isArray(item.categories)) {
-        for (const cat of item.categories) {
-          if (cat) set.add(cat)
-        }
-      }
-    }
-    return Array.from(set).sort()
-  }
-
   getCreators(items = {}) {
     const set = new Set()
     for (const item of Object.values(items)) {

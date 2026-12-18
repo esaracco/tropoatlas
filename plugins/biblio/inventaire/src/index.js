@@ -1570,19 +1570,6 @@ export class InventairePlugin extends BasePlugin {
     return null
   }
 
-  // Sorted list of unique categories
-  getCategories(items = {}) {
-    const set = new Set()
-    for (const item of Object.values(items)) {
-      if (Array.isArray(item.categories)) {
-        for (const cat of item.categories) {
-          if (cat) set.add(capitalize(cat))
-        }
-      }
-    }
-    return Array.from(set).sort()
-  }
-
   // Sorted list of unique authors/creators
   getCreators(items = {}) {
     const set = new Set()

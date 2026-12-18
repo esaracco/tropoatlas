@@ -1,5 +1,10 @@
 import React, { useEffect, useRef } from "react"
-import { useCollectionStore, getItem, getPluginTerminology } from "@tropo/core"
+import {
+  useCollectionStore,
+  getItem,
+  getPluginTerminology,
+  normalizeCategoryKey,
+} from "@tropo/core"
 import { useTranslation } from "react-i18next"
 import { InputGroup } from "react-bootstrap"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
@@ -31,21 +36,34 @@ const WorkCategoryButtons = ({
   // EFFECT
   useEffect(() => {
     if (!tags.current) {
+      const whitelistByKey = new Map(
+        allCategories.map((c) => [normalizeCategoryKey(c), c]),
+      )
+      let isInitialized = false
       tags.current = new Tagify(
         document.querySelector(".WorkCategoryButtons"),
         {
           whitelist: allCategories,
-          // Capitalize first letter of any created or edited category tag
+          // Snap user-entered tags to existing canonical categories
           transformTag: (tagData) => {
-            if (tagData.value) {
+            if (!isInitialized || !tagData.value) return
+            const canonical = whitelistByKey.get(
+              normalizeCategoryKey(tagData.value),
+            )
+            if (canonical) {
+              tagData.value = canonical
+            } else {
               tagData.value =
                 tagData.value.charAt(0).toUpperCase() + tagData.value.slice(1)
             }
           },
           callbacks: {
             click: (e) => {
+              const raw = e.detail.data.value
+              const canonical =
+                whitelistByKey.get(normalizeCategoryKey(raw)) || raw
               setFilter("creators", [])
-              setFilter("categories", [e.detail.data.value])
+              setFilter("categories", [canonical])
               closeModalRef.current()
             },
             change: (e) => {
@@ -64,6 +82,7 @@ const WorkCategoryButtons = ({
           },
         },
       )
+      isInitialized = true
     }
 
     // Destroy Tagify instance on unmount

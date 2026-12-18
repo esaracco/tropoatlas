@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useMemo } from "react"
-import { useCollectionStore, normalize } from "@tropo/core"
+import {
+  useCollectionStore,
+  normalize,
+  buildCanonicalCategoryMap,
+  normalizeCategoryKey,
+} from "@tropo/core"
 import { ProgressBar, Button } from "react-bootstrap"
 import { VirtuosoGrid } from "react-virtuoso"
 
@@ -87,6 +92,11 @@ export const Result = ({
   const ledsEnabled = setLeds || Boolean(shelfConfig)
 
   // MEMOIZED FILTERING
+  const canonicalCategoryMap = useMemo(
+    () => buildCanonicalCategoryMap(releases),
+    [releases],
+  )
+
   const {
     result,
     placesCategories,
@@ -102,6 +112,9 @@ export const Result = ({
     const sCategoriesLen = selected.categories.length
     const sCreatorsLen = selected.creators.length
     const sFormatsLen = selected.formats.length
+    const selectedCategoryKeys = new Set(
+      selected.categories.map(normalizeCategoryKey),
+    )
 
     const fCategories = new Set()
     const fCreators = new Set()
@@ -181,9 +194,12 @@ export const Result = ({
       const matchSearch = search === "" || r.searchIndex.indexOf(search) > -1
       if (!matchSearch) continue
 
+      const rCategories = Array.isArray(r.categories) ? r.categories : []
       const matchCategory =
         sCategoriesLen === 0 ||
-        selected.categories.some((item) => r.categories.includes(item))
+        rCategories.some((c) =>
+          selectedCategoryKeys.has(normalizeCategoryKey(c)),
+        )
       const itemCreators =
         Array.isArray(r.creators) && r.creators.length > 0
           ? r.creators
@@ -201,7 +217,10 @@ export const Result = ({
       // Collect available options (an option is available if the release
       // matches ALL OTHER filters)
       if (matchCreator && matchFormat) {
-        r.categories.forEach((c) => fCategories.add(c))
+        rCategories.forEach((c) => {
+          const canonical = canonicalCategoryMap.get(normalizeCategoryKey(c))
+          if (canonical) fCategories.add(canonical)
+        })
       }
 
       if (matchCategory && matchFormat) {
@@ -217,10 +236,7 @@ export const Result = ({
       }
 
       if (hasPlace) {
-        if (
-          sCategoriesLen > 0 &&
-          selected.categories.some((item) => r.categories.includes(item))
-        ) {
+        if (sCategoriesLen > 0 && matchCategory) {
           placesCategories.add(r.place)
         }
         if (
@@ -236,11 +252,13 @@ export const Result = ({
       result,
       placesCategories: Array.from(placesCategories),
       placesCreators: Array.from(placesCreators),
-      availableCategories: Array.from(fCategories).sort(),
+      availableCategories: Array.from(fCategories).sort((a, b) =>
+        a.localeCompare(b),
+      ),
       availableCreators: Array.from(fCreators).sort(),
       availableFormats: Array.from(fFormats).sort(),
     }
-  }, [searchStr, releases, selected, sort, ledsEnabled])
+  }, [searchStr, releases, selected, sort, ledsEnabled, canonicalCategoryMap])
 
   const placesCategoriesStr = placesCategories.join(",")
   const placesCreatorsStr = placesCreators.join(",")

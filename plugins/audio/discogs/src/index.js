@@ -497,15 +497,6 @@ export class DiscogsPlugin extends BasePlugin {
     await Promise.all(requests)
   }
 
-  getCategories(releases) {
-    const categories = new Set()
-    Object.values(releases).forEach((r) => {
-      const cats = r.categories || []
-      cats.forEach((s) => categories.add(s))
-    })
-    return Array.from(categories).sort()
-  }
-
   // Discogs API rate limit is 60 requests per minute
   getMaxRequestsPerMinute() {
     return 60

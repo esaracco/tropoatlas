@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react"
+import React, { useEffect, useState, useRef, useMemo } from "react"
 import {
   useAppStore,
   useCollectionStore,
@@ -8,6 +8,9 @@ import {
   formatRating,
   cleanPrice,
   getPluginTerminology,
+  normalizeCategoryKey,
+  buildCanonicalCategoryMap,
+  alignCategories,
 } from "@tropo/core"
 import { LedsClient } from "@tropo/leds"
 import { useTranslation } from "react-i18next"
@@ -135,8 +138,16 @@ const WorkModalContent = ({
     place: release?.place ?? "",
     price: release?.price ?? "",
   })
-  const [formCategories, setFormCategories] = useState(() =>
-    (release?.categories || []).slice().sort((a, b) => a.localeCompare(b)),
+  const canonicalCategoryMap = useMemo(
+    () => buildCanonicalCategoryMap(releases),
+    [releases],
+  )
+  const canonicalCategories = useMemo(
+    () => alignCategories(release?.categories, canonicalCategoryMap),
+    [release?.categories, canonicalCategoryMap],
+  )
+  const [formCategories, setFormCategories] = useState(
+    () => canonicalCategories,
   )
 
   const isDetailed = plugin?.isItemDetailed
@@ -257,10 +268,7 @@ const WorkModalContent = ({
 
     if (customFields.supportsCategories) {
       const currentCategories = categories.join(",")
-      const originalCategories = (releaseClone.categories || [])
-        .slice()
-        .sort((a, b) => a.localeCompare(b))
-        .join(",")
+      const originalCategories = canonicalCategories.join(",")
       if (currentCategories !== originalCategories) {
         changes.categories = categories
       }
@@ -301,11 +309,18 @@ const WorkModalContent = ({
       const allCategories = plugin.getCategories(releasesClone)
       setCategories(allCategories)
       setItem("categories", allCategories)
-      // Remove non-existent categories if previously selected
-      setFilter(
-        "categories",
-        selectedCategories.filter((s) => allCategories.indexOf(s) > -1),
+      // Keep matching selected categories aligned with canonical labels
+      const canonicalByKey = new Map(
+        allCategories.map((c) => [normalizeCategoryKey(c), c]),
       )
+      const validCategories = Array.from(
+        new Set(
+          selectedCategories
+            .map((s) => canonicalByKey.get(normalizeCategoryKey(s)))
+            .filter(Boolean),
+        ),
+      )
+      setFilter("categories", validCategories)
     }
 
     try {
@@ -448,10 +463,7 @@ const WorkModalContent = ({
     }
     if (cleanPrice(formState.price) !== cleanPrice(release.price)) return true
     if (customFields.supportsCategories) {
-      const origCats = (release.categories || [])
-        .slice()
-        .sort((a, b) => a.localeCompare(b))
-        .join(",")
+      const origCats = canonicalCategories.join(",")
       if (formCategories.join(",") !== origCats) return true
     }
     return false
@@ -690,7 +702,7 @@ const WorkModalContent = ({
                   <WorkCategoryButtons
                     plugin={plugin}
                     closeModal={onHide}
-                    categories={release.categories}
+                    categories={canonicalCategories}
                     onCategoriesChange={setFormCategories}
                   />
                 </td>
