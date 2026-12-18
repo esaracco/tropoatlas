@@ -14,11 +14,19 @@
 #define NUM_LEDS 200
 #define NUM_STRIPS 2
 
+// Keep 2A headroom on the 5V 10A PSU for the ESP32 and thermal margin.
+#define LED_MAX_VOLTS 5
+#define LED_MAX_MILLIAMPS 8000
+
 #define WIFI_SSID "********"
 #define WIFI_PASSWORD "********"
 
 #define LED_WATCHDOG_TIMEOUT_MS (5 * 60 * 1000UL)
 #define LED_PING_WATCHDOG_TIMEOUT_MS (15 * 1000UL)
+
+#define WIFI_CONNECT_TIMEOUT_MS (15 * 1000UL)
+#define WIFI_RECONNECT_INTERVAL_MS (15 * 1000UL)
+#define WIFI_RESTART_TIMEOUT_MS (5 * 60 * 1000UL)
 
 /* ===================== LEDS ===================== */
 
@@ -71,6 +79,54 @@ void ledPingWatchdogCheck() {
     clearAllLeds(true);
     ledWatchdogClear();
     ledPingWatchdogClear();
+  }
+}
+
+/* ===================== WIFI WATCHDOG ===================== */
+
+bool wifiDisconnected = false;
+uint32_t wifiDisconnectedSince = 0;
+uint32_t wifiLastReconnectAttempt = 0;
+
+bool isWifiConnected() {
+  return WiFi.status() == WL_CONNECTED &&
+         WiFi.localIP() != IPAddress(0, 0, 0, 0);
+}
+
+void wifiConnect() {
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.setSleep(false);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
+void wifiWatchdogCheck() {
+  if (isWifiConnected()) {
+    wifiDisconnected = false;
+    return;
+  }
+
+  uint32_t now = millis();
+
+  if (!wifiDisconnected) {
+    wifiDisconnected = true;
+    wifiDisconnectedSince = now;
+    wifiLastReconnectAttempt = now;
+    return;
+  }
+
+  // Reboot as a last resort if Wi-Fi stays down to reset the radio and LwIP.
+  if ((uint32_t)(now - wifiDisconnectedSince) >= WIFI_RESTART_TIMEOUT_MS) {
+    clearAllLeds(true);
+    ESP.restart();
+  }
+
+  if ((uint32_t)(now - wifiLastReconnectAttempt) >=
+      WIFI_RECONNECT_INTERVAL_MS) {
+    wifiLastReconnectAttempt = now;
+    WiFi.disconnect(false);
+    wifiConnect();
   }
 }
 
@@ -203,25 +259,34 @@ void onServerEventPing() {
 /* ===================== SETUP / LOOP ===================== */
 
 void setup() {
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(200);
-  }
-
   FastLED.addLeds<LED_TYPE, LED_PIN1, COLOR_ORDER>(leds[0], NUM_LEDS);
   FastLED.addLeds<LED_TYPE, LED_PIN2, COLOR_ORDER>(leds[1], NUM_LEDS);
-
   FastLED.setBrightness(50);
+  FastLED.setMaxPowerInVoltsAndMilliamps(LED_MAX_VOLTS, LED_MAX_MILLIAMPS);
+  clearAllLeds(true);
+
+  wifiConnect();
+
+  uint32_t startAttempt = millis();
+  while (!isWifiConnected() &&
+         (uint32_t)(millis() - startAttempt) < WIFI_CONNECT_TIMEOUT_MS) {
+    delay(200);
+  }
 
   server.on("/ping", HTTP_GET, onServerEventPing);
   server.on("/leds", HTTP_POST, onServerEventLeds);
   server.begin();
 
-  runAnimation();
+  if (isWifiConnected()) {
+    runAnimation();
+  }
 }
 
 void loop() {
-  server.handleClient();
+  wifiWatchdogCheck();
+  if (isWifiConnected()) {
+    server.handleClient();
+  }
   ledWatchdogCheck();
   ledPingWatchdogCheck();
 
