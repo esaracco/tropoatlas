@@ -1,7 +1,7 @@
 {
   "name": "tropoaudio",
   "description": "TropoAudio is a universal album collection manager",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "homepage": "https://audio.tropoatlas.fr",
   "type": "module",
   "scripts": {
