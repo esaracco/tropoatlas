@@ -1,6 +1,7 @@
 /* Shelf simulator theme variables */
 .shelf-simulator-panel,
-.shelf-simulator-modal {
+.shelf-simulator-modal,
+.shelf-simulator-detached {
   --shelf-wood-top: #3a3f4b;
   --shelf-wood-bottom: #252932;
   --shelf-frame-stroke: rgba(255, 255, 255, 0.14);
@@ -13,7 +14,8 @@
 }
 
 [data-theme="light"] .shelf-simulator-panel,
-[data-theme="light"] .shelf-simulator-modal {
+[data-theme="light"] .shelf-simulator-modal,
+[data-theme="light"] .shelf-simulator-detached {
   --shelf-wood-top: #9c8266;
   --shelf-wood-bottom: #7b634b;
   --shelf-frame-stroke: rgba(65, 48, 32, 0.35);
@@ -485,6 +487,33 @@
 
 .shelf-simulator-modal .shelf-simulator-stage {
   padding: 0.9rem 1rem;
+}
+
+/* Detached popup window layout */
+.shelf-simulator-detached-body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--tropo-bg);
+  color: var(--tropo-text);
+}
+
+.shelf-simulator-detached {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: var(--tropo-surface);
+}
+
+.shelf-simulator-detached .shelf-simulator-stage {
+  padding: 0.9rem 1rem;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .shelf-action-detach {
+    display: none;
+  }
 }
 
 /* Locate button inside GenericWorkModal location input */

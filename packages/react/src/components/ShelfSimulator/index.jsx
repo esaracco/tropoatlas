@@ -6,6 +6,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faLayerGroup,
   faExpand,
+  faUpRightFromSquare,
+  faWindowRestore,
   faTimes,
 } from "@fortawesome/free-solid-svg-icons"
 import {
@@ -27,6 +29,52 @@ const MIN_PANEL_HEIGHT = 150
 const MAX_PANEL_VIEWPORT_RATIO = 0.8
 const KEYBOARD_RESIZE_STEP = 32
 const MIN_CABINET_WIDTH = 520
+const POPUP_WINDOW_NAME = "tropo-shelf-simulator"
+const POPUP_MAX_WIDTH = 1100
+const POPUP_MAX_HEIGHT = 720
+
+// Copy stylesheets, inline styles, and favicons into a detached popup window
+const copyHeadStyles = (sourceDoc, targetDoc) => {
+  targetDoc.head
+    .querySelectorAll('link[rel="stylesheet"], link[rel*="icon"], style')
+    .forEach((node) => node.remove())
+
+  sourceDoc.head
+    .querySelectorAll('link[rel="stylesheet"], link[rel*="icon"], style')
+    .forEach((node) => {
+      if (node.tagName === "LINK") {
+        const link = targetDoc.createElement("link")
+        link.rel = node.rel
+        link.href = node.href
+        if (node.media) link.media = node.media
+        if (node.type) link.type = node.type
+        targetDoc.head.appendChild(link)
+      } else {
+        const style = targetDoc.createElement("style")
+        if (node.textContent) {
+          style.textContent = node.textContent
+        } else if (node.sheet) {
+          try {
+            style.textContent = Array.from(node.sheet.cssRules)
+              .map((rule) => rule.cssText)
+              .join("\n")
+          } catch {
+            // Ignore cross-origin stylesheet access errors
+          }
+        }
+        targetDoc.head.appendChild(style)
+      }
+    })
+}
+
+const syncThemeAttribute = (sourceDoc, targetDoc) => {
+  const theme = sourceDoc.documentElement.getAttribute("data-theme")
+  if (theme) {
+    targetDoc.documentElement.setAttribute("data-theme", theme)
+  } else {
+    targetDoc.documentElement.removeAttribute("data-theme")
+  }
+}
 
 const rgbToCss = (rgbStr, fallback = "255,255,255") => {
   const parsed =
@@ -35,7 +83,7 @@ const rgbToCss = (rgbStr, fallback = "255,255,255") => {
   return getScreenLedColors(parsed.r, parsed.g, parsed.b).rgb
 }
 
-// Reusable shelf simulator body shared by docked panel and expanded modal
+// Reusable shelf simulator body shared by panel, modal, and detached popup
 const ShelfSimulatorBody = ({
   plugin,
   shelfConfig,
@@ -50,7 +98,13 @@ const ShelfSimulatorBody = ({
   hasCustomHeight = false,
   resizeHandlers = null,
   isModal = false,
+  isDetached = false,
   onCloseModal,
+  onDetach,
+  onDock,
+  onCloseDetached,
+  locateRequestCount = 0,
+  targetDocument = null,
 }) => {
   const { t } = useTranslation()
   const terminology = getPluginTerminology(plugin)
@@ -60,6 +114,12 @@ const ShelfSimulatorBody = ({
   const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
   const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
   const items = useCollectionStore((s) => s.items)
+
+  const ownerDocument =
+    targetDocument || (typeof document !== "undefined" ? document : null)
+  const ownerWindow =
+    ownerDocument?.defaultView ||
+    (typeof window !== "undefined" ? window : null)
 
   const [hoveredPlace, setHoveredPlace] = useState(null)
   const [popoverCoords, setPopoverCoords] = useState(null)
@@ -76,14 +136,14 @@ const ShelfSimulatorBody = ({
 
   // Scale cabinet proportionally to fill available stage width and height
   useEffect(() => {
-    if (isModal) return
+    if (isModal || !ownerWindow) return
 
     const updateCabinetWidth = () => {
       const stageEl = stageRef.current
       const panelEl = panelRef?.current
       if (!stageEl || !panelEl) return
 
-      const stageStyle = window.getComputedStyle(stageEl)
+      const stageStyle = ownerWindow.getComputedStyle(stageEl)
       const padX =
         parseFloat(stageStyle.paddingLeft) + parseFloat(stageStyle.paddingRight)
       const padY =
@@ -96,7 +156,7 @@ const ShelfSimulatorBody = ({
       // In auto-height mode, use the CSS max-height budget so growth works
       if (!hasCustomHeight) {
         const maxPanelHeight = parseFloat(
-          window.getComputedStyle(panelEl).maxHeight,
+          ownerWindow.getComputedStyle(panelEl).maxHeight,
         )
         if (Number.isFinite(maxPanelHeight)) {
           const panelRect = panelEl.getBoundingClientRect()
@@ -115,20 +175,23 @@ const ShelfSimulatorBody = ({
     updateCabinetWidth()
 
     const stageEl = stageRef.current
+    const ResizeObserverCtor =
+      ownerWindow.ResizeObserver ||
+      (typeof ResizeObserver !== "undefined" ? ResizeObserver : null)
     const observer =
-      typeof ResizeObserver !== "undefined" && stageEl
-        ? new ResizeObserver(updateCabinetWidth)
+      ResizeObserverCtor && stageEl
+        ? new ResizeObserverCtor(updateCabinetWidth)
         : null
     if (observer && stageEl) {
       observer.observe(stageEl)
     }
-    window.addEventListener("resize", updateCabinetWidth)
+    ownerWindow.addEventListener("resize", updateCabinetWidth)
 
     return () => {
       observer?.disconnect()
-      window.removeEventListener("resize", updateCabinetWidth)
+      ownerWindow.removeEventListener("resize", updateCabinetWidth)
     }
-  }, [isModal, panelRef, hasCustomHeight, aspectRatio])
+  }, [isModal, panelRef, hasCustomHeight, aspectRatio, ownerWindow])
 
   const ledState = useMemo(
     () =>
@@ -195,11 +258,17 @@ const ShelfSimulatorBody = ({
   const activeWorkShelfIndex = activeWorkLed?.shelfIndex ?? null
   const activeWorkLedIndex = activeWorkLed?.ledIndex ?? null
 
-  // Scroll stage directly to the active work shelf when opened or changed
+  // Scroll stage directly to the active work shelf when opened or located
   useEffect(() => {
-    if (activeWorkShelfIndex === null || activeWorkLedIndex === null) return
+    if (
+      activeWorkShelfIndex === null ||
+      activeWorkLedIndex === null ||
+      !ownerWindow
+    ) {
+      return
+    }
 
-    const frameId = window.requestAnimationFrame(() => {
+    const frameId = ownerWindow.requestAnimationFrame(() => {
       const stageEl = stageRef.current
       const wrapperEl = wrapperRef.current
       if (!stageEl || !wrapperEl) return
@@ -232,7 +301,7 @@ const ShelfSimulatorBody = ({
       stageEl.scrollLeft = Math.max(0, targetX - stageEl.clientWidth / 2)
     })
 
-    return () => window.cancelAnimationFrame(frameId)
+    return () => ownerWindow.cancelAnimationFrame(frameId)
   }, [
     activeWorkShelfIndex,
     activeWorkLedIndex,
@@ -240,6 +309,8 @@ const ShelfSimulatorBody = ({
     shelfConfig.ledsPerShelf,
     shelfConfig.ledsPerMeter,
     mediaType,
+    ownerWindow,
+    locateRequestCount,
   ])
 
   // Hover always stays responsive; fall back to open or last opened work
@@ -282,7 +353,12 @@ const ShelfSimulatorBody = ({
 
   // Compute viewport-fixed coordinates so stage overflow never clips popover
   const updatePopoverPosition = useCallback(() => {
-    if (!pickerAnchor || !wrapperRef.current || !stageRef.current) {
+    if (
+      !pickerAnchor ||
+      !wrapperRef.current ||
+      !stageRef.current ||
+      !ownerWindow
+    ) {
       setPopoverCoords(null)
       return
     }
@@ -303,24 +379,27 @@ const ShelfSimulatorBody = ({
       return
     }
 
-    const popoverWidth = Math.min(290, window.innerWidth - 24)
+    const popoverWidth = Math.min(290, ownerWindow.innerWidth - 24)
     const left = Math.max(
       12,
-      Math.min(x - popoverWidth / 2, window.innerWidth - popoverWidth - 12),
+      Math.min(
+        x - popoverWidth / 2,
+        ownerWindow.innerWidth - popoverWidth - 12,
+      ),
     )
-    const openBelow = window.innerHeight - y >= 210
+    const openBelow = ownerWindow.innerHeight - y >= 210
 
     setPopoverCoords({
       width: popoverWidth,
       left,
       ...(openBelow
         ? { top: y + 12 }
-        : { bottom: window.innerHeight - y + 12 }),
+        : { bottom: ownerWindow.innerHeight - y + 12 }),
     })
-  }, [pickerAnchor, setPickerPlace])
+  }, [pickerAnchor, setPickerPlace, ownerWindow])
 
   useEffect(() => {
-    if (!pickerAnchor || pickerItems.length <= 1) {
+    if (!pickerAnchor || pickerItems.length <= 1 || !ownerWindow) {
       setPopoverCoords(null)
       return
     }
@@ -330,13 +409,13 @@ const ShelfSimulatorBody = ({
     stageEl?.addEventListener("scroll", updatePopoverPosition, {
       passive: true,
     })
-    window.addEventListener("resize", updatePopoverPosition)
+    ownerWindow.addEventListener("resize", updatePopoverPosition)
 
     return () => {
       stageEl?.removeEventListener("scroll", updatePopoverPosition)
-      window.removeEventListener("resize", updatePopoverPosition)
+      ownerWindow.removeEventListener("resize", updatePopoverPosition)
     }
-  }, [pickerAnchor, pickerItems.length, updatePopoverPosition])
+  }, [pickerAnchor, pickerItems.length, updatePopoverPosition, ownerWindow])
 
   const handleOpenItem = (itemId, place = null) => {
     const resolvedPlace =
@@ -347,6 +426,9 @@ const ShelfSimulatorBody = ({
     setActiveWorkId(itemId)
     if (isModal && onCloseModal) {
       onCloseModal()
+    }
+    if (isDetached) {
+      window.focus()
     }
   }
 
@@ -420,7 +502,18 @@ const ShelfSimulatorBody = ({
         </div>
 
         <div className="shelf-simulator-actions">
-          {!isModal && (
+          {!isDetached && onDetach && (
+            <button
+              type="button"
+              className="shelf-action-btn shelf-action-detach"
+              onClick={onDetach}
+              title={t("Open in popup window")}
+              aria-label={t("Open in popup window")}
+            >
+              <FontAwesomeIcon icon={faUpRightFromSquare} />
+            </button>
+          )}
+          {!isModal && !isDetached && (
             <button
               type="button"
               className="shelf-action-btn"
@@ -431,12 +524,29 @@ const ShelfSimulatorBody = ({
               <FontAwesomeIcon icon={faExpand} />
             </button>
           )}
+          {isDetached && onDock && (
+            <button
+              type="button"
+              className="shelf-action-btn"
+              onClick={onDock}
+              title={t("Dock panel")}
+              aria-label={t("Dock panel")}
+            >
+              <FontAwesomeIcon icon={faWindowRestore} />
+            </button>
+          )}
           <button
             type="button"
             className="shelf-action-btn"
-            onClick={() =>
-              isModal ? onCloseModal?.() : setShowShelfSimulator(false)
-            }
+            onClick={() => {
+              if (isDetached) {
+                onCloseDetached?.()
+              } else if (isModal) {
+                onCloseModal?.()
+              } else {
+                setShowShelfSimulator(false)
+              }
+            }}
             title={t("Close")}
             aria-label={t("Close")}
           >
@@ -484,7 +594,7 @@ const ShelfSimulatorBody = ({
         {pickerLed &&
           pickerItems.length > 1 &&
           popoverCoords &&
-          typeof document !== "undefined" &&
+          ownerDocument?.body &&
           createPortal(
             <div
               className={`shelf-led-popover${isModal ? " in-modal" : ""}`}
@@ -545,7 +655,7 @@ const ShelfSimulatorBody = ({
                 ))}
               </div>
             </div>,
-            document.body,
+            ownerDocument.body,
           )}
 
         <div
@@ -672,6 +782,7 @@ export const ShelfSimulator = ({
 }) => {
   const { t } = useTranslation()
   const showShelfSimulator = useAppStore((s) => s.showShelfSimulator)
+  const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
   const showShelfModal = useAppStore((s) => s.showShelfModal)
   const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
   const activeWorkId = useAppStore((s) => s.activeWorkId)
@@ -679,8 +790,156 @@ export const ShelfSimulator = ({
   const [lastOpenedPlace, setLastOpenedPlace] = useState(null)
   const [panelHeight, setPanelHeight] = useState(null)
   const [isResizing, setIsResizing] = useState(false)
+  const [detachedWindow, setDetachedWindow] = useState(null)
+  const [locateRequestCount, setLocateRequestCount] = useState(0)
   const panelRef = useRef(null)
+  const detachedPanelRef = useRef(null)
+  const detachedWinRef = useRef(null)
   const dragStateRef = useRef(null)
+
+  const closePopupWindow = useCallback(() => {
+    const popup = detachedWinRef.current
+    detachedWinRef.current = null
+    setDetachedWindow(null)
+    if (popup && !popup.closed) {
+      popup.close()
+    }
+  }, [])
+
+  const handleDetach = () => {
+    const existing = detachedWinRef.current
+    if (existing && !existing.closed) {
+      existing.focus()
+      return
+    }
+
+    const width = Math.min(
+      POPUP_MAX_WIDTH,
+      Math.round(window.screen.availWidth * 0.72),
+    )
+    const height = Math.min(
+      POPUP_MAX_HEIGHT,
+      Math.round(window.screen.availHeight * 0.65),
+    )
+    const left = Math.round(
+      window.screenX + Math.max(0, (window.outerWidth - width) / 2),
+    )
+    const top = Math.round(
+      window.screenY + Math.max(0, (window.outerHeight - height) / 2),
+    )
+    const features = [
+      "popup=yes",
+      `width=${width}`,
+      `height=${height}`,
+      `left=${left}`,
+      `top=${top}`,
+      "resizable=yes",
+      "scrollbars=no",
+    ].join(",")
+
+    const popup = window.open("", POPUP_WINDOW_NAME, features)
+    if (!popup) return
+
+    const popupDoc = popup.document
+    popupDoc.documentElement.lang = document.documentElement.lang || "en"
+    syncThemeAttribute(document, popupDoc)
+    popupDoc.title = document.title
+      ? `${t("Virtual shelves")} – ${document.title}`
+      : t("Virtual shelves")
+    copyHeadStyles(document, popupDoc)
+
+    popupDoc.body.innerHTML = ""
+    popupDoc.body.className = "shelf-simulator-detached-body"
+    const container = popupDoc.createElement("div")
+    popupDoc.body.appendChild(container)
+
+    detachedWinRef.current = popup
+    setPickerPlace(null)
+    setShowShelfModal(false)
+    setShowShelfSimulator(true)
+    setDetachedWindow({ win: popup, container })
+    popup.focus()
+  }
+
+  // Re-dock when the detached popup is closed
+  const handleDock = () => {
+    setPickerPlace(null)
+    closePopupWindow()
+  }
+
+  // Close both the detached popup and the simulator completely
+  const handleCloseDetached = () => {
+    setPickerPlace(null)
+    setShowShelfSimulator(false)
+    closePopupWindow()
+  }
+
+  // Synchronize theme, title, and close lifecycle of the detached popup
+  useEffect(() => {
+    if (!detachedWindow) return
+
+    const { win: popup } = detachedWindow
+    const popupDoc = popup.document
+
+    popupDoc.title = document.title
+      ? `${t("Virtual shelves")} – ${document.title}`
+      : t("Virtual shelves")
+    syncThemeAttribute(document, popupDoc)
+
+    const themeObserver = new MutationObserver(() => {
+      if (!popup.closed) {
+        syncThemeAttribute(document, popupDoc)
+      }
+    })
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    })
+
+    // Re-dock automatically when the user closes the popup window
+    const handlePopupClosed = () => {
+      if (detachedWinRef.current !== popup) return
+      detachedWinRef.current = null
+      setPickerPlace(null)
+      setDetachedWindow(null)
+    }
+
+    const handleParentUnload = () => {
+      if (!popup.closed) {
+        popup.close()
+      }
+    }
+
+    popup.addEventListener("pagehide", handlePopupClosed)
+    popup.addEventListener("beforeunload", handlePopupClosed)
+    window.addEventListener("beforeunload", handleParentUnload)
+
+    return () => {
+      themeObserver.disconnect()
+      popup.removeEventListener("pagehide", handlePopupClosed)
+      popup.removeEventListener("beforeunload", handlePopupClosed)
+      window.removeEventListener("beforeunload", handleParentUnload)
+    }
+  }, [detachedWindow, t])
+
+  // Close detached popup if simulator is toggled off from the main app
+  useEffect(() => {
+    if (!showShelfSimulator && detachedWinRef.current) {
+      closePopupWindow()
+    }
+  }, [showShelfSimulator, closePopupWindow])
+
+  // Focus and recenter detached popup instead of opening a redundant modal
+  useEffect(() => {
+    if (showShelfModal && detachedWindow && !detachedWindow.win.closed) {
+      detachedWindow.win.focus()
+      setLocateRequestCount((count) => count + 1)
+      setShowShelfModal(false)
+    }
+  }, [showShelfModal, detachedWindow, setShowShelfModal])
+
+  // Ensure popup is closed if the simulator component unmounts
+  useEffect(() => () => closePopupWindow(), [closePopupWindow])
 
   const clampPanelHeight = (height) => {
     const maxHeight = Math.max(
@@ -760,9 +1019,11 @@ export const ShelfSimulator = ({
         }
       : undefined
 
+  const isDetachedActive = Boolean(detachedWindow && !detachedWindow.win.closed)
+
   return (
     <>
-      {showShelfSimulator && !showShelfModal && (
+      {showShelfSimulator && !showShelfModal && !isDetachedActive && (
         <section
           ref={panelRef}
           className={`shelf-simulator-panel${isResizing ? " is-resizing" : ""}`}
@@ -782,11 +1043,12 @@ export const ShelfSimulator = ({
             panelRef={panelRef}
             hasCustomHeight={panelHeight !== null}
             resizeHandlers={resizeHandlers}
+            onDetach={handleDetach}
           />
         </section>
       )}
 
-      {showShelfModal && (
+      {showShelfModal && !isDetachedActive && (
         <Modal
           show={true}
           onHide={() => setShowShelfModal(false)}
@@ -810,10 +1072,40 @@ export const ShelfSimulator = ({
               setLastOpenedPlace={setLastOpenedPlace}
               isModal={true}
               onCloseModal={() => setShowShelfModal(false)}
+              onDetach={handleDetach}
             />
           </Modal.Body>
         </Modal>
       )}
+
+      {isDetachedActive &&
+        createPortal(
+          <section
+            ref={detachedPanelRef}
+            className="shelf-simulator-detached"
+            aria-label={t("Virtual shelves")}
+          >
+            <ShelfSimulatorBody
+              plugin={plugin}
+              shelfConfig={shelfConfig}
+              mediaType={mediaType}
+              ledsColors={ledsColors}
+              placeholder={placeholder}
+              pickerPlace={pickerPlace}
+              setPickerPlace={setPickerPlace}
+              lastOpenedPlace={lastOpenedPlace}
+              setLastOpenedPlace={setLastOpenedPlace}
+              panelRef={detachedPanelRef}
+              hasCustomHeight={true}
+              isDetached={true}
+              onDock={handleDock}
+              onCloseDetached={handleCloseDetached}
+              locateRequestCount={locateRequestCount}
+              targetDocument={detachedWindow.win.document}
+            />
+          </section>,
+          detachedWindow.container,
+        )}
     </>
   )
 }
