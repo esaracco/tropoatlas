@@ -61,17 +61,14 @@ export class TMDBPlugin extends BasePlugin {
   }
 
   getValidSortFields() {
-    return ["added", "year", "title", "creator", "rating"]
+    return ["added", "year", "title", "creator", "place", "rating"]
   }
 
   validateSettings(onConfigError) {
     const id = this.cleanListId(this.listId)
     if (!id) {
       if (onConfigError) {
-        onConfigError(
-          t("TMDB List ID is missing or invalid."),
-          "VITE_TMDB_LIST_ID",
-        )
+        onConfigError(t("TMDB List ID is missing or invalid."))
       }
       return false
     }
@@ -538,6 +535,11 @@ export class TMDBPlugin extends BasePlugin {
     }
 
     // Return the updated item fields so the store can be patched locally
-    return { comment: commentText || undefined, place, price, rating }
+    return {
+      comment: commentText || undefined,
+      ...(place !== undefined && { place }),
+      ...(price !== undefined && { price }),
+      ...(rating !== undefined && { rating }),
+    }
   }
 }

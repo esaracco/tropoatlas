@@ -41,6 +41,21 @@ COPY --from=builder /app/apps/${APP_NAME}/build /usr/share/nginx/html
 # Nginx entrypoint replaces environment variables (e.g. ${DISCOGS_TOKEN} or ${TMDB_TOKEN})
 COPY --from=builder /tmp/default.conf.template /etc/nginx/templates/default.conf.template
 
+# Generate optional LED proxy include at container startup so Nginx starts
+# cleanly even when VITE_LED_TARGET is unset.
+RUN printf '%s\n' \
+  '#!/bin/sh' \
+  'set -eu' \
+  'CONF="/etc/nginx/leds-proxy.inc"' \
+  'if [ -n "${VITE_LED_TARGET:-}" ]; then' \
+  '  TARGET="${VITE_LED_TARGET%/}"' \
+  '  printf "location /api/leds {\n    proxy_set_header Connection \"close\";\n    proxy_pass %s/leds;\n}\nlocation /api/ping {\n    proxy_set_header Connection \"close\";\n    proxy_pass %s/ping;\n}\n" "$TARGET" "$TARGET" > "$CONF"' \
+  'else' \
+  '  printf "location /api/leds {\n    return 503;\n}\nlocation /api/ping {\n    return 503;\n}\n" > "$CONF"' \
+  'fi' \
+  > /docker-entrypoint.d/15-leds-proxy.sh \
+  && chmod +x /docker-entrypoint.d/15-leds-proxy.sh
+
 # Expose target port
 EXPOSE ${PORT}
 

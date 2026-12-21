@@ -1,9 +1,12 @@
-node_modules
-build
+**/node_modules
+**/build
+.env
+**/.env
+.env.*
+**/.env.*
 .dockerignore
 Dockerfile
 .git*
-.env.sample
 README.md
 LICENSE
 server

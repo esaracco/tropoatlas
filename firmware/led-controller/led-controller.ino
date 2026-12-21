@@ -134,7 +134,8 @@ void runAnimation() {
   ledPingWatchdogClear();
 }
 
-void applyLeds(const char* ledsArg, const char* colorArg, bool noreset, bool blink, float intensity) {
+void applyLeds(const char* ledsArg, const char* colorArg, bool noreset,
+               bool hasBlink, bool blink, float intensity) {
   uint8_t r, g, b;
 
   if (!parseColor(String(colorArg), r, g, b) || (r == 0 && g == 0 && b == 0)) {
@@ -151,16 +152,15 @@ void applyLeds(const char* ledsArg, const char* colorArg, bool noreset, bool bli
     clearAllLeds(false);
   }
 
-  // strtok_r() modifies its input, so make a temporary copy.
-  size_t len = strlen(ledsArg);
-  char buf[len + 1];
-  strcpy(buf, ledsArg);
-
-  char* save;
-  char* tok = strtok_r(buf, ",", &save);
-
-  while (tok) {
-    int pos = atoi(tok);
+  // Parse comma-separated indices in place to avoid stack VLA allocation.
+  const char* ptr = ledsArg;
+  while (*ptr) {
+    char* endPtr;
+    long pos = strtol(ptr, &endPtr, 10);
+    if (endPtr == ptr) {
+      ptr++;
+      continue;
+    }
 
     if (pos >= 1 && pos <= NUM_STRIPS * NUM_LEDS) {
       pos--;
@@ -169,11 +169,16 @@ void applyLeds(const char* ledsArg, const char* colorArg, bool noreset, bool bli
       int ledIdx = mapLedIndex(pos % NUM_LEDS);
 
       targetLeds[stripIdx][ledIdx].setRGB(r, g, b);
-      blinkMask[stripIdx][ledIdx] = blink;
+      if (hasBlink) {
+        blinkMask[stripIdx][ledIdx] = blink;
+      }
       leds[stripIdx][ledIdx].setRGB(r, g, b);
     }
 
-    tok = strtok_r(NULL, ",", &save);
+    ptr = endPtr;
+    if (*ptr == ',') {
+      ptr++;
+    }
   }
 }
 
@@ -206,10 +211,11 @@ void onServerEventLeds() {
       }
 
       bool noreset = item["noreset"] | false;
-      bool blink = item["blink"] | false;
+      bool hasBlink = !item["blink"].isNull();
+      bool blink = hasBlink ? item["blink"].as<bool>() : false;
       float intensity = item["intensity"] | 1.0f;
 
-      applyLeds(ledsArg, colorArg, noreset, blink, intensity);
+      applyLeds(ledsArg, colorArg, noreset, hasBlink, blink, intensity);
     }
 
     FastLED.show();

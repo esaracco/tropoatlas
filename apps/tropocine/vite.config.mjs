@@ -69,6 +69,7 @@ export default defineConfig(({ mode }) => {
   }
 
   // Image proxy middleware to bypass CORS for client-side ZIP export
+  const allowedImageHosts = new Set(["image.tmdb.org"])
   const imageProxyPlugin = {
     name: "image-proxy-plugin",
     configureServer(server) {
@@ -83,8 +84,26 @@ export default defineConfig(({ mode }) => {
           return
         }
 
+        let parsedUrl
         try {
-          const response = await fetch(targetUrl, {
+          parsedUrl = new URL(targetUrl)
+        } catch {
+          res.statusCode = 400
+          res.end("Invalid url parameter")
+          return
+        }
+
+        if (
+          parsedUrl.protocol !== "https:" ||
+          !allowedImageHosts.has(parsedUrl.hostname)
+        ) {
+          res.statusCode = 403
+          res.end("Forbidden image host")
+          return
+        }
+
+        try {
+          const response = await fetch(parsedUrl.href, {
             headers: {
               "User-Agent": userAgent,
             },

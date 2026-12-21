@@ -618,7 +618,7 @@ const ShelfSimulatorBody = ({
                     {t("Shelf {{shelf}}", {
                       shelf: pickerLed.shelfIndex + 1,
                     })}{" "}
-                    · {t("LED {{led}}", { led: pickerLed.ledIndex + 1 })}
+                    · {t("LED {{led}}", { led: pickerLed.place })}
                   </span>
                 </span>
                 <button

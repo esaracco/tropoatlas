@@ -257,7 +257,7 @@ const WorkModalContent = ({
     const currentPlace = String(formState.place ?? "").trim()
     const originalPlace = String(releaseClone.place ?? "").trim()
     if (currentPlace !== originalPlace) {
-      changes.place = formState.place
+      changes.place = currentPlace
     }
 
     const currentPrice = cleanPrice(formState.price)
@@ -295,9 +295,10 @@ const WorkModalContent = ({
     if (changes.categories) {
       releaseToUpdate.categories = changes.categories
     }
+    const trimmedPlace = String(formState.place ?? "").trim()
     releasesClone[instanceId] = {
       ...releaseToUpdate,
-      place: formState.place,
+      place: trimmedPlace,
       price: cleanPrice(formState.price),
       rating: formState.rating,
     }
@@ -324,7 +325,30 @@ const WorkModalContent = ({
     }
 
     try {
-      await plugin.updateItem(releaseToUpdate, changes)
+      const updatedFields = await plugin.updateItem(releaseToUpdate, changes)
+      // Persist any provider-returned metadata fields locally
+      if (updatedFields && typeof updatedFields === "object") {
+        const latestItems = useCollectionStore.getState().items
+        const latestItem = latestItems?.[instanceId]
+        if (latestItem) {
+          const patchedItem = { ...latestItem }
+          let hasPatch = false
+          for (const [key, value] of Object.entries(updatedFields)) {
+            if (patchedItem[key] !== value) {
+              patchedItem[key] = value
+              hasPatch = true
+            }
+          }
+          if (hasPatch) {
+            const patchedItems = {
+              ...latestItems,
+              [instanceId]: patchedItem,
+            }
+            useCollectionStore.getState().setItems(patchedItems)
+            setLargeItem("items", patchedItems)
+          }
+        }
+      }
       if (keepOpen) {
         toast.success(t("Changes saved"), { autoClose: 2000 })
       }

@@ -149,7 +149,7 @@ export class DiscogsPlugin extends BasePlugin {
       return text ? JSON.parse(text) : null
     }
 
-    throw new Error(`Discogs API Error: ${r.statusText}`)
+    throw new Error(`Discogs API Error (${r.status}): ${r.statusText}`)
   }
 
   async getFieldsId() {
@@ -235,6 +235,10 @@ export class DiscogsPlugin extends BasePlugin {
       "page=1&per_page=1",
     )
     const pages = Math.ceil(stats.pagination.items / this.itemsPerRequest)
+    if (pages === 0) {
+      if (onProgress) onProgress(100)
+      return releases
+    }
 
     if (onProgress) onProgress(10)
     const inc = (100 - 10) / pages
@@ -249,7 +253,7 @@ export class DiscogsPlugin extends BasePlugin {
 
       for (const release of r.releases) {
         const info = release.basic_information
-        const format = info.formats[0].name
+        const format = info.formats?.[0]?.name || ""
 
         if (!_formats || _formats.has(format.toLowerCase())) {
           const instanceId = release.instance_id
@@ -278,7 +282,7 @@ export class DiscogsPlugin extends BasePlugin {
           // Sort categories to match legacy behavior
           categories.sort()
 
-          const rawArtist = getArtistName(info.artists[0]).replace(/\(.*/, "")
+          const rawArtist = getArtistName(info.artists?.[0]).replace(/\(.*/, "")
           const artist = cleanText(rawArtist)
           const title = cleanText(info.title || "")
           const searchIndex = `${artist.replace(/\s/g, "-")}_${title.replace(/\s/g, "-")}_${normalize(artist)}_${normalize(title)}`

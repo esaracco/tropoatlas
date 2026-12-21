@@ -47,6 +47,9 @@ export const ExportBackupModal = ({
         maxRequestsPerMinute: plugin.getMaxRequestsPerMinute
           ? plugin.getMaxRequestsPerMinute()
           : 60,
+        isItemDetailed: plugin.isItemDetailed
+          ? plugin.isItemDetailed.bind(plugin)
+          : null,
       })
         .then((stats) => {
           setExportStats(stats)
@@ -83,6 +86,12 @@ export const ExportBackupModal = ({
         enrichMissing,
         getItemDetails: plugin.getItemDetails.bind(plugin),
         getItemImage: plugin.getItemImage.bind(plugin),
+        getImageProxyUrl: plugin.getImageProxyUrl
+          ? plugin.getImageProxyUrl.bind(plugin)
+          : null,
+        isItemDetailed: plugin.isItemDetailed
+          ? plugin.isItemDetailed.bind(plugin)
+          : null,
         maxRequestsPerMinute: plugin.getMaxRequestsPerMinute
           ? plugin.getMaxRequestsPerMinute()
           : 60,

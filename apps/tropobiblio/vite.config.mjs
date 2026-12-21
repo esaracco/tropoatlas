@@ -74,20 +74,30 @@ export default defineConfig(({ mode }) => {
 
   // Proxy for hardware LEDs if configured
   if (env.VITE_LED_TARGET) {
-    const ledTarget = env.VITE_LED_TARGET
-    proxy["/api/leds"] = {
-      target: ledTarget,
+    const ledProxyOptions = {
+      target: env.VITE_LED_TARGET,
       changeOrigin: true,
+      headers: {
+        Connection: "close",
+      },
+    }
+    proxy["/api/leds"] = {
+      ...ledProxyOptions,
       rewrite: (path) => path.replace(/^\/api\/leds/, "/leds"),
     }
     proxy["/api/ping"] = {
-      target: ledTarget,
-      changeOrigin: true,
+      ...ledProxyOptions,
       rewrite: (path) => path.replace(/^\/api\/ping/, "/ping"),
     }
   }
 
   // Image proxy middleware to bypass CORS for client-side export
+  const allowedImageHosts = new Set([
+    "inventaire.io",
+    "upload.wikimedia.org",
+    "commons.wikimedia.org",
+    "covers.openlibrary.org",
+  ])
   const imageProxyPlugin = {
     name: "image-proxy-plugin",
     configureServer(server) {
@@ -102,8 +112,26 @@ export default defineConfig(({ mode }) => {
           return
         }
 
+        let parsedUrl
         try {
-          const response = await fetch(targetUrl, {
+          parsedUrl = new URL(targetUrl)
+        } catch {
+          res.statusCode = 400
+          res.end("Invalid url parameter")
+          return
+        }
+
+        if (
+          parsedUrl.protocol !== "https:" ||
+          !allowedImageHosts.has(parsedUrl.hostname)
+        ) {
+          res.statusCode = 403
+          res.end("Forbidden image host")
+          return
+        }
+
+        try {
+          const response = await fetch(parsedUrl.href, {
             headers: {
               "User-Agent": userAgent,
             },

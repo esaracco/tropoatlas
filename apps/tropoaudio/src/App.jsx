@@ -19,7 +19,7 @@ import {
 } from "@tropo/react"
 import { useAppStore, initCollectionStorage } from "@tropo/core"
 import { toast } from "react-toastify"
-import { plugin, validateProviderSettings, getProviderInfo } from "./provider"
+import { plugin, validateProviderSettings } from "./provider"
 import { STORAGE_SCHEMA_VERSION } from "./utils/storage"
 import { ledsClient } from "./utils/leds"
 
@@ -88,7 +88,7 @@ const App = () => {
         plugin={plugin}
         appName={Settings.appName}
         shelfConfig={Settings.ledsShelfConfig}
-        showFormats={getProviderInfo().multipleFormats}
+        showFormats={plugin.getProviderInfo().multipleFormats}
       />
       <ShelfSimulator
         plugin={plugin}

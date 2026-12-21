@@ -152,7 +152,7 @@ const getCachedImageBlob = async (
 
 // Helper to create a rate-limited sequencer ensuring delay between calls.
 const createRateLimiter = (requestsPerMinute, signal = null) => {
-  const effectiveLimit = Math.max(1, Math.min(requestsPerMinute, 60))
+  const effectiveLimit = Math.max(1, requestsPerMinute)
   const delayMs = Math.ceil(60000 / effectiveLimit)
   let lastRequestTime = 0
 

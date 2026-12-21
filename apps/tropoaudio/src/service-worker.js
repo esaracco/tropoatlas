@@ -56,6 +56,22 @@ registerRoute(
   ),
 )
 
+// Cache work covers and artwork images using CacheFirst strategy
+registerRoute(
+  ({ url }) =>
+    url.pathname.startsWith("/api/proxy-image") ||
+    url.pathname.includes("-image/") ||
+    (url.origin !== self.location.origin &&
+      /\.(jpe?g|png|webp|avif)($|\?)/i.test(url.pathname)),
+  new CacheFirst({
+    cacheName: buildCacheKey("item-covers"),
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 500 }),
+      new CacheableResponsePlugin({ statuses: [200] }),
+    ],
+  }),
+)
+
 // An example runtime caching route for requests that aren't handled by the
 // precache, in this case same-origin .png requests like those from in public/
 registerRoute(
@@ -68,20 +84,6 @@ registerRoute(
       // Ensure that once this runtime cache reaches a maximum size the
       // least-recently used images are removed.
       new ExpirationPlugin({ maxEntries: 50 }),
-    ],
-  }),
-)
-
-// Cache work covers and artwork images using CacheFirst strategy
-registerRoute(
-  ({ url }) =>
-    url.pathname.startsWith("/api/proxy-image") ||
-    /\.(jpe?g|png|webp)($|\?)/i.test(url.pathname),
-  new CacheFirst({
-    cacheName: buildCacheKey("item-covers"),
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 500 }),
-      new CacheableResponsePlugin({ statuses: [200] }),
     ],
   }),
 )

@@ -36,6 +36,22 @@ registerRoute(
   ),
 )
 
+// Cache book covers and artwork images using CacheFirst strategy
+registerRoute(
+  ({ url }) =>
+    url.pathname.startsWith("/api/proxy-image") ||
+    url.pathname.includes("-image/") ||
+    (url.origin !== self.location.origin &&
+      /\.(jpe?g|png|webp|avif)($|\?)/i.test(url.pathname)),
+  new CacheFirst({
+    cacheName: buildCacheKey("item-covers"),
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 500 }),
+      new CacheableResponsePlugin({ statuses: [200] }),
+    ],
+  }),
+)
+
 // Runtime caching for same-origin icons and images
 registerRoute(
   ({ url }) =>
@@ -43,21 +59,6 @@ registerRoute(
   new StaleWhileRevalidate({
     cacheName: buildCacheKey("images"),
     plugins: [new ExpirationPlugin({ maxEntries: 50 })],
-  }),
-)
-
-// Cache book covers and artwork images using CacheFirst strategy
-registerRoute(
-  ({ url }) =>
-    url.pathname.startsWith("/api/proxy-image") ||
-    url.pathname.includes("-image/") ||
-    /\.(jpe?g|png|webp|avif)($|\?)/i.test(url.pathname),
-  new CacheFirst({
-    cacheName: buildCacheKey("item-covers"),
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 500 }),
-      new CacheableResponsePlugin({ statuses: [200] }),
-    ],
   }),
 )
 
@@ -71,7 +72,9 @@ const bgSyncStrategy = new NetworkOnly({
 })
 
 const isProviderMutation = ({ url }) =>
-  url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/leds")
+  url.pathname.startsWith("/api/") &&
+  !url.pathname.startsWith("/api/leds") &&
+  !url.pathname.includes("/auth/")
 
 registerRoute(isProviderMutation, bgSyncStrategy, "POST")
 registerRoute(isProviderMutation, bgSyncStrategy, "PUT")

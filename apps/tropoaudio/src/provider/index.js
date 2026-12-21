@@ -40,12 +40,3 @@ export const validateProviderSettings = () => {
     )
   }
 }
-
-export const getItemDetails = plugin.getItemDetails.bind(plugin)
-export const getItemImage = plugin.getItemImage.bind(plugin)
-export const updateItem = plugin.updateItem.bind(plugin)
-export const getCategories = plugin.getCategories.bind(plugin)
-export const getProviderInfo = plugin.getProviderInfo.bind(plugin)
-export const getMaxRequestsPerMinute = plugin.getMaxRequestsPerMinute
-  ? plugin.getMaxRequestsPerMinute.bind(plugin)
-  : () => 60

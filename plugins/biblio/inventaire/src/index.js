@@ -195,16 +195,13 @@ export class InventairePlugin extends BasePlugin {
   }
 
   getValidSortFields() {
-    return ["added", "year", "title", "creator", "place"]
+    return ["added", "year", "title", "creator", "place", "rating"]
   }
 
   validateSettings(onConfigError) {
     if (!this.user) {
       if (onConfigError) {
-        onConfigError(
-          t("Inventaire username or email is required."),
-          "VITE_INVENTAIRE_USER",
-        )
+        onConfigError(t("Inventaire username or email is required."))
       }
       return false
     }
@@ -212,7 +209,6 @@ export class InventairePlugin extends BasePlugin {
       if (onConfigError) {
         onConfigError(
           t("Inventaire password is required to access private notes."),
-          "VITE_INVENTAIRE_PASSWORD",
         )
       }
       return false
@@ -453,11 +449,26 @@ export class InventairePlugin extends BasePlugin {
 
     if (onProgress) onProgress(25)
 
-    // 2. Fetch inventory items belonging to user
-    const itemsRes = await this.#request(
-      `api/items/by-users?users=${userId}&limit=1000`,
-    )
-    const rawItems = itemsRes?.items || []
+    // 2. Fetch inventory items belonging to user with pagination support
+    const rawItems = []
+    let offset = 0
+    while (true) {
+      const offsetParam = offset > 0 ? `&offset=${offset}` : ""
+      const itemsRes = await this.#request(
+        `api/items/by-users?users=${userId}&limit=1000${offsetParam}`,
+      )
+      const pageItems = itemsRes?.items || []
+      rawItems.push(...pageItems)
+      if (
+        typeof itemsRes?.continue === "number" &&
+        itemsRes.continue > offset &&
+        pageItems.length > 0
+      ) {
+        offset = itemsRes.continue
+      } else {
+        break
+      }
+    }
 
     if (rawItems.length === 0) {
       if (onProgress) onProgress(100)
@@ -784,8 +795,8 @@ export class InventairePlugin extends BasePlugin {
         for (const gUri of gUris) {
           const gEntity = entitiesMap[gUri]
           const gLabel =
-            gEntity?.labels?.fr ||
-            gEntity?.labels?.en ||
+            gEntity?.labels?.[activeLang] ||
+            gEntity?.labels?.[fallbackLang] ||
             gEntity?.labels?.mul ||
             Object.values(gEntity?.labels || {})[0]
           if (gLabel) itemCategories.add(capitalize(gLabel))
@@ -1394,41 +1405,42 @@ export class InventairePlugin extends BasePlugin {
 
   // Extended details for single book (including Wikipedia, BnF, and Open Library)
   async getItemDetails(item) {
+    const detailed = { ...item }
+
     // Reset corrupted state where later sources overwrote a previous summary
-    if (item.wikipediaUrl && (item.bnfUrl || item.openLibraryUrl)) {
-      item.bnfUrl = null
-      item.openLibraryUrl = null
-      item.bnfChecked = false
+    if (detailed.wikipediaUrl && (detailed.bnfUrl || detailed.openLibraryUrl)) {
+      detailed.bnfUrl = null
+      detailed.openLibraryUrl = null
+      detailed.bnfChecked = false
     }
 
-    if (item.bnfUrl && item.openLibraryUrl) {
-      item.openLibraryUrl = null
+    if (detailed.bnfUrl && detailed.openLibraryUrl) {
+      detailed.openLibraryUrl = null
     }
 
     // Clean up corrupted entity URI stored as ISBN
     if (
-      item.isbn &&
-      (item.isbn.startsWith("inv:") || item.isbn.startsWith("wd:"))
+      detailed.isbn &&
+      (detailed.isbn.startsWith("inv:") || detailed.isbn.startsWith("wd:"))
     ) {
-      item.isbn = null
+      detailed.isbn = null
     }
 
     const isShort =
-      !item.description || item.description.length < this.minDescriptionLength
+      !detailed.description ||
+      detailed.description.length < this.minDescriptionLength
 
     // Complete if Wikipedia summary exists, BnF summary exists, or all checked
     if (
-      item.hasDetails &&
-      (item.wikipediaUrl ||
-        item.bnfUrl ||
-        (item.wikipediaChecked &&
-          item.bnfChecked &&
-          (!isShort || item.openLibraryUrl)))
+      detailed.hasDetails &&
+      (detailed.wikipediaUrl ||
+        detailed.bnfUrl ||
+        (detailed.wikipediaChecked &&
+          detailed.bnfChecked &&
+          (!isShort || detailed.openLibraryUrl)))
     ) {
-      return item
+      return detailed
     }
-
-    const detailed = { ...item }
 
     // Enrich cover image if missing
     if (!detailed.cover) {
@@ -1714,6 +1726,8 @@ export class InventairePlugin extends BasePlugin {
         ? categories.slice().sort((a, b) => a.localeCompare(b))
         : categories
     }
+
+    return { notes: noteText }
   }
 
   // Normalize entity cover URL to use 300x300 thumbnail and local proxy

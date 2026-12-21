@@ -80,9 +80,14 @@ server {
 
     # Image Proxy for external artwork (CORS enabled for client-side ZIP export)
     location /api/proxy-image {
-        if ($arg_url ~* "^https?://([^/]+)(/.*)$") {
+        set $image_host "";
+        set $image_path "";
+        if ($arg_url ~* "^https://(image\.tmdb\.org)(/.*)$") {
             set $image_host $1;
             set $image_path $2;
+        }
+        if ($image_host = "") {
+            return 403;
         }
 
         resolver 8.8.8.8 1.1.1.1 valid=300s;
@@ -102,13 +107,6 @@ server {
         proxy_pass https://$image_host$image_path;
     }
 
-    # (Optional) LED Server Proxy
-    location /api/leds {
-        proxy_set_header Connection "close";
-        proxy_pass ${VITE_LED_TARGET}/leds;
-    }
-    location /api/ping {
-        proxy_set_header Connection "close";
-        proxy_pass ${VITE_LED_TARGET}/ping;
-    }
+    # (Optional) LED Server Proxy (generated at container startup)
+    include /etc/nginx/leds-proxy.inc;
 }

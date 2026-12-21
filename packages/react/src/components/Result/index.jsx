@@ -5,6 +5,7 @@ import {
   buildCanonicalCategoryMap,
   normalizeCategoryKey,
 } from "@tropo/core"
+import { LedsClient } from "@tropo/leds"
 import { ProgressBar, Button } from "react-bootstrap"
 import { VirtuosoGrid } from "react-virtuoso"
 
@@ -157,7 +158,9 @@ export const Result = ({
       case "creator":
         keys.sort(
           (a, b) =>
-            releases[a].creator.localeCompare(releases[b].creator) * mul,
+            (releases[a].creator || "").localeCompare(
+              releases[b].creator || "",
+            ) * mul,
         )
         break
       case "year":
@@ -191,9 +194,6 @@ export const Result = ({
     for (let i = 0; i < keys.length; i++) {
       const r = releases[keys[i]]
 
-      const matchSearch = search === "" || r.searchIndex.indexOf(search) > -1
-      if (!matchSearch) continue
-
       const rCategories = Array.isArray(r.categories) ? r.categories : []
       const matchCategory =
         sCategoriesLen === 0 ||
@@ -209,10 +209,28 @@ export const Result = ({
       const matchCreator =
         sCreatorsLen === 0 ||
         itemCreators.some((c) => selected.creators.includes(c))
+
+      // LEDs depend solely on Categories and Creators filters, never on
+      // text search or secondary filters (e.g. formats).
+      const placeNum = ledsEnabled ? LedsClient.parsePositiveInt(r.place) : null
+      if (placeNum !== null) {
+        const placeStr = String(placeNum)
+        if (sCategoriesLen > 0 && matchCategory) {
+          placesCategories.add(placeStr)
+        }
+        if (sCreatorsLen > 0 && matchCreator) {
+          placesCreators.add(placeStr)
+        }
+      }
+
+      const matchSearch =
+        search === "" ||
+        (typeof r.searchIndex === "string" &&
+          r.searchIndex.indexOf(search) > -1)
+      if (!matchSearch) continue
+
       const matchFormat =
         sFormatsLen === 0 || selected.formats.includes(r.format)
-
-      const hasPlace = ledsEnabled && r.place && r.place.match(/^\d+$/)
 
       // Collect available options (an option is available if the release
       // matches ALL OTHER filters)
@@ -233,18 +251,6 @@ export const Result = ({
 
       if (matchCategory && matchCreator && matchFormat) {
         result.push(r)
-      }
-
-      if (hasPlace) {
-        if (sCategoriesLen > 0 && matchCategory) {
-          placesCategories.add(r.place)
-        }
-        if (
-          sCreatorsLen > 0 &&
-          itemCreators.some((c) => selected.creators.includes(c))
-        ) {
-          placesCreators.add(r.place)
-        }
       }
     }
 

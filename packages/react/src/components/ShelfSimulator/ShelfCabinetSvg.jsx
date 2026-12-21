@@ -683,7 +683,7 @@ export const ShelfCabinetSvg = ({
               const isInspected = inspectedPlace === led.place
               const ariaLabel = `${t("Shelf {{shelf}}", {
                 shelf: shelfNumber,
-              })} · ${t("LED {{led}}", { led: led.ledIndex + 1 })}`
+              })} · ${t("LED {{led}}", { led: led.place })}`
 
               return (
                 <g

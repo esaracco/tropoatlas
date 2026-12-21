@@ -22,20 +22,3 @@ export const validateProviderSettings = () => {
     toast.error(i18n.t(msg, params), { autoClose: false })
   })
 }
-
-export const getItemDetails = plugin.getItemDetails.bind(plugin)
-export const getItemImage = plugin.getItemImage.bind(plugin)
-export const getCategories = plugin.getCategories.bind(plugin)
-export const getCreators = plugin.getCreators
-  ? plugin.getCreators.bind(plugin)
-  : () => []
-export const getProviderInfo = plugin.getProviderInfo.bind(plugin)
-export const getMaxRequestsPerMinute = plugin.getMaxRequestsPerMinute
-  ? plugin.getMaxRequestsPerMinute.bind(plugin)
-  : () => 1200
-
-export const getImageProxyUrl = plugin.getImageProxyUrl
-  ? plugin.getImageProxyUrl.bind(plugin)
-  : (url) => url
-
-export const updateItem = plugin.updateItem.bind(plugin)

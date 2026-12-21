@@ -36,6 +36,22 @@ registerRoute(
   ),
 )
 
+// Cache movie posters and artwork images using CacheFirst strategy
+registerRoute(
+  ({ url }) =>
+    url.pathname.startsWith("/api/proxy-image") ||
+    url.pathname.includes("-image/") ||
+    (url.origin !== self.location.origin &&
+      /\.(jpe?g|png|webp|avif)($|\?)/i.test(url.pathname)),
+  new CacheFirst({
+    cacheName: buildCacheKey("item-covers"),
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 500 }),
+      new CacheableResponsePlugin({ statuses: [200] }),
+    ],
+  }),
+)
+
 // Runtime caching for same-origin icons and images
 registerRoute(
   ({ url }) =>
@@ -43,20 +59,6 @@ registerRoute(
   new StaleWhileRevalidate({
     cacheName: buildCacheKey("images"),
     plugins: [new ExpirationPlugin({ maxEntries: 50 })],
-  }),
-)
-
-// Cache movie posters and artwork images using CacheFirst strategy
-registerRoute(
-  ({ url }) =>
-    url.pathname.startsWith("/api/proxy-image") ||
-    /\.(jpe?g|png|webp)($|\?)/i.test(url.pathname),
-  new CacheFirst({
-    cacheName: buildCacheKey("item-covers"),
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 500 }),
-      new CacheableResponsePlugin({ statuses: [200] }),
-    ],
   }),
 )
 
