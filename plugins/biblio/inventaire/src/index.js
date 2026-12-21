@@ -5,6 +5,7 @@ import {
   cleanPrice,
   extractTag,
   updateTag,
+  getActiveLanguage,
   BasePlugin,
   FIELD_PLACE,
   FIELD_PRICE,
@@ -392,25 +393,7 @@ export class InventairePlugin extends BasePlugin {
 
   // Resolve normalized 2-letter active application language (e.g., 'fr', 'en')
   #getActiveLanguage() {
-    let rawLang = null
-    if (typeof window !== "undefined" && window.localStorage) {
-      try {
-        rawLang = window.localStorage.getItem("i18nextLng")
-      } catch {
-        // Fallback if storage access is restricted
-      }
-    }
-    if (!rawLang && typeof document !== "undefined") {
-      rawLang = document.documentElement?.lang
-    }
-    if (!rawLang && typeof navigator !== "undefined") {
-      rawLang = navigator.language
-    }
-    if (rawLang) {
-      const code = rawLang.split(/[-_]/)[0].toLowerCase()
-      if (code) return code
-    }
-    return "fr"
+    return getActiveLanguage("fr")
   }
 
   // Fetch full inventory collection
@@ -1769,6 +1752,11 @@ export class InventairePlugin extends BasePlugin {
   // Return book cover aspect ratio multiplier (2:3 portrait format)
   getCoverAspectRatio() {
     return 1.5
+  }
+
+  // Inventaire and Wikidata provide localized titles, genres, and summaries
+  supportsLocalizedContent() {
+    return true
   }
 
   // Inventaire does not provide public community ratings

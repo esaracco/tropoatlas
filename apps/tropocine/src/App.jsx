@@ -41,7 +41,13 @@ const App = () => {
 
   // HTML page title & description
   useEffect(() => {
-    document.documentElement.lang = i18n.language
+    document.documentElement.lang = (
+      i18n.resolvedLanguage ||
+      i18n.language ||
+      "en"
+    )
+      .slice(0, 2)
+      .toLowerCase()
     const meta = document.querySelector('meta[name="description"]')
     if (meta) {
       meta.setAttribute(

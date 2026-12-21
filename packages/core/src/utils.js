@@ -315,6 +315,29 @@ export const buildCanonicalCategoryMap = (items = {}) => {
   return canonicalMap
 }
 
+// Resolves the active 2-letter application language code (e.g. "fr", "en")
+export const getActiveLanguage = (fallback = "en") => {
+  let rawLang = null
+  if (typeof window !== "undefined" && window.localStorage) {
+    try {
+      rawLang = window.localStorage.getItem("i18nextLng")
+    } catch {
+      // Fallback if storage access is restricted
+    }
+  }
+  if (!rawLang && typeof document !== "undefined") {
+    rawLang = document.documentElement?.lang
+  }
+  if (!rawLang && typeof navigator !== "undefined") {
+    rawLang = navigator.language
+  }
+  if (rawLang) {
+    const code = rawLang.split(/[-_]/)[0].toLowerCase()
+    if (code) return code
+  }
+  return fallback
+}
+
 // Aligns an item's categories to canonical labels without mutating the source
 export const alignCategories = (categories, canonicalMap) => {
   if (!Array.isArray(categories) || categories.length === 0) return []

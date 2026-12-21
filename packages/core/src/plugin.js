@@ -216,6 +216,15 @@ export class BasePlugin {
   }
 
   /**
+   * Return whether the provider returns localized collection content depending
+   * on the active application language. Defaults to false.
+   * @returns {boolean}
+   */
+  supportsLocalizedContent() {
+    return false
+  }
+
+  /**
    * Return whether the provider exposes public or community item ratings.
    * Defaults to false.
    * @returns {boolean}

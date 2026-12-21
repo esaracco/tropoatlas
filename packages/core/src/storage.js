@@ -72,6 +72,7 @@ export const removeItem = (name) => {
 // UI state, and structural schema version metadata).
 export const DEFAULT_PRESERVED_KEYS = [
   "theme",
+  "i18nextLng",
   "ui-storage-v2",
   "schemaVersion",
 ]

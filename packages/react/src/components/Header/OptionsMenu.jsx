@@ -15,7 +15,13 @@ import {
 import ConfirmModal from "../../ConfirmModal/index.jsx"
 import ThemeSelector from "../../ThemeSelector/index.jsx"
 import LanguageSelector from "../../LanguageSelector/index.jsx"
-import { useAppStore, syncCollection, getPluginTerminology } from "@tropo/core"
+import {
+  useAppStore,
+  useCollectionStore,
+  getItem,
+  syncCollection,
+  getPluginTerminology,
+} from "@tropo/core"
 import { toast } from "react-toastify"
 import { ExportBackupModal } from "./ExportBackupModal"
 import { ImportBackupModal } from "./ImportBackupModal"
@@ -29,8 +35,10 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
   const showShelfSimulator = useAppStore((s) => s.showShelfSimulator)
   const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
 
+  const [menuOpen, setMenuOpen] = useState(false)
   const [isBackupBusy, setIsBackupBusy] = useState(false)
   const [showSyncModal, setShowSyncModal] = useState(false)
+  const [showLanguageSyncModal, setShowLanguageSyncModal] = useState(false)
   const [showExportModal, setShowExportModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
   const [forceRefresh, setForceRefresh] = useState(false)
@@ -41,6 +49,31 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
     await syncCollection({
       plugin,
       forceRefresh,
+      onWarning: (msg, params) =>
+        toast.warn(t(msg, params), { autoClose: false }),
+      onError: (msg, params) =>
+        toast.error(t(msg, params), { autoClose: false }),
+    })
+  }
+
+  // Prompt to re-sync localized providers when switching to a different
+  // language than the cached collection
+  const handleLanguageChange = (newLang) => {
+    if (!isOnline || isSyncing || !plugin?.supportsLocalizedContent?.()) {
+      return
+    }
+    const items = useCollectionStore.getState().items
+    if (!items || Object.keys(items).length === 0) return
+    if (getItem("syncLanguage") === newLang) return
+    setMenuOpen(false)
+    setShowLanguageSyncModal(true)
+  }
+
+  const onConfirmLanguageSync = async () => {
+    setShowLanguageSyncModal(false)
+    await syncCollection({
+      plugin,
+      forceRefresh: true,
       onWarning: (msg, params) =>
         toast.warn(t(msg, params), { autoClose: false }),
       onError: (msg, params) =>
@@ -101,6 +134,25 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
         </ConfirmModal>
       )}
 
+      {isOnline && (
+        <ConfirmModal
+          action={onConfirmLanguageSync}
+          show={showLanguageSyncModal}
+          setShow={setShowLanguageSyncModal}
+        >
+          <p>
+            {t(
+              "Some cached content (titles, genres, descriptions) is still in the previous language. Do you want to re-synchronize your collection?",
+            )}
+          </p>
+          <p className="text-muted small mb-0">
+            {t(
+              "The synchronization of your collection can take a few moments.",
+            )}
+          </p>
+        </ConfirmModal>
+      )}
+
       <ExportBackupModal
         show={showExportModal}
         onHide={() => setShowExportModal(false)}
@@ -117,7 +169,12 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
         setIsBusy={setIsBackupBusy}
       />
 
-      <Dropdown align="end" className="options-menu-dropdown me-1">
+      <Dropdown
+        align="end"
+        show={menuOpen}
+        onToggle={setMenuOpen}
+        className="options-menu-dropdown me-1"
+      >
         <Dropdown.Toggle
           variant="secondary"
           className="HeaderButton border-0 d-flex align-items-center justify-content-center"
@@ -206,7 +263,10 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
               />
               <span>{t("Language")}</span>
             </span>
-            <LanguageSelector ariaLabel={t("Change language")} />
+            <LanguageSelector
+              ariaLabel={t("Change language")}
+              onLanguageChange={handleLanguageChange}
+            />
           </div>
         </Dropdown.Menu>
       </Dropdown>

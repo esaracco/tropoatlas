@@ -11,6 +11,7 @@ const LanguageSelector = ({
     { code: "fr", label: "FR" },
   ],
   ariaLabel = "Change language",
+  onLanguageChange,
 }) => {
   const { i18n } = useTranslation()
 
@@ -20,10 +21,13 @@ const LanguageSelector = ({
     .toLowerCase()
 
   // Switch active language in i18next
-  const handleLanguageChange = (e, code) => {
+  const handleLanguageChange = async (e, code) => {
     e.stopPropagation()
     if (code !== currentLang) {
-      i18n.changeLanguage(code)
+      await i18n.changeLanguage(code)
+      if (onLanguageChange) {
+        onLanguageChange(code)
+      }
     }
   }
 

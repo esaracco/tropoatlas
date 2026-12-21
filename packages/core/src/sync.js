@@ -1,5 +1,5 @@
 import { useAppStore, useCollectionStore } from "./index.js"
-import { normalizeCategoryKey } from "./utils.js"
+import { getActiveLanguage, normalizeCategoryKey } from "./utils.js"
 import {
   setLargeItem,
   getLargeItem,
@@ -119,6 +119,9 @@ export const syncCollection = async ({
     if (currentSyncId) {
       setItem("syncIdentifier", currentSyncId)
     }
+    if (plugin.supportsLocalizedContent?.()) {
+      setItem("syncLanguage", getActiveLanguage())
+    }
 
     return true
   } catch (e) {
@@ -191,6 +194,9 @@ export const initCollectionStorage = async ({
     if (!needsFullSync && hasCachedItems) {
       if (!previousSyncId && currentSyncId) {
         setItem("syncIdentifier", currentSyncId)
+      }
+      if (plugin.supportsLocalizedContent?.() && !getItem("syncLanguage")) {
+        setItem("syncLanguage", getActiveLanguage())
       }
       setItems(cachedItems)
       const categoriesList = plugin.getCategories

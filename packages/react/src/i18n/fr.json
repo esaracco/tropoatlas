@@ -117,6 +117,7 @@
   "Select a filter or open an item to illuminate the shelves": "Sélectionnez un filtre ou ouvrez une fiche pour illuminer les étagères",
   "Selection": "Sélection",
   "Shelf {{shelf}}": "Étage {{shelf}}",
+  "Some cached content (titles, genres, descriptions) is still in the previous language. Do you want to re-synchronize your collection?": "Certains contenus en cache (titres, genres, descriptions) sont encore dans la langue précédente. Souhaitez-vous resynchroniser votre collection ?",
   "Virtual shelves": "Étagères virtuelles",
   "{{count}} position exceeds the configured LED count ({{total}})": "{{count}} emplacement dépasse le nombre de LEDs configuré ({{total}})",
   "{{count}} positions exceed the configured LED count ({{total}})": "{{count}} emplacements dépassent le nombre de LEDs configuré ({{total}})"

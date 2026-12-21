@@ -5,6 +5,7 @@ import {
   cleanPrice,
   extractTag,
   updateTag,
+  getActiveLanguage,
   BasePlugin,
   FIELD_PLACE,
   FIELD_PRICE,
@@ -119,8 +120,16 @@ export class TMDBPlugin extends BasePlugin {
     return text ? JSON.parse(text) : null
   }
 
+  // Resolve TMDB API locale from the active application language
+  #getTmdbLanguage() {
+    const lang = getActiveLanguage("en")
+    if (lang === "fr") return "fr-FR"
+    if (lang === "en") return "en-US"
+    return lang
+  }
+
   // Fetch genres dictionary from TMDB
-  async #fetchGenreMap(language = "fr-FR") {
+  async #fetchGenreMap(language = this.#getTmdbLanguage()) {
     const data = await this.#request(
       "3/genre/movie/list",
       `language=${language}`,
@@ -135,7 +144,7 @@ export class TMDBPlugin extends BasePlugin {
   }
 
   // Fetch list contents, returning items array and comments map
-  async #fetchListItems(cleanId, language = "fr-FR") {
+  async #fetchListItems(cleanId, language = this.#getTmdbLanguage()) {
     const items = []
     const comments = {}
     let page = 1
@@ -165,7 +174,7 @@ export class TMDBPlugin extends BasePlugin {
   }
 
   // Fetch movie credits, director, cast, runtime, overview
-  async #fetchMovieDetails(movieId, language = "fr-FR") {
+  async #fetchMovieDetails(movieId, language = this.#getTmdbLanguage()) {
     try {
       const data = await this.#request(
         `3/movie/${movieId}`,
@@ -210,10 +219,14 @@ export class TMDBPlugin extends BasePlugin {
 
     if (onProgress) onProgress(5)
 
-    const genreMap = await this.#fetchGenreMap()
+    const tmdbLang = this.#getTmdbLanguage()
+    const genreMap = await this.#fetchGenreMap(tmdbLang)
     if (onProgress) onProgress(10)
 
-    const { items: rawMovies, comments } = await this.#fetchListItems(cleanId)
+    const { items: rawMovies, comments } = await this.#fetchListItems(
+      cleanId,
+      tmdbLang,
+    )
     if (onProgress) onProgress(20)
 
     const total = rawMovies.length
@@ -246,7 +259,7 @@ export class TMDBPlugin extends BasePlugin {
       }
 
       if (!details) {
-        details = await this.#fetchMovieDetails(movie.id)
+        details = await this.#fetchMovieDetails(movie.id, tmdbLang)
       }
 
       const director = details?.director || ""
@@ -394,6 +407,11 @@ export class TMDBPlugin extends BasePlugin {
   // Return movie poster aspect ratio multiplier (2:3 portrait format)
   getCoverAspectRatio() {
     return 1.5
+  }
+
+  // TMDB returns titles, genres, and overviews localized by language
+  supportsLocalizedContent() {
+    return true
   }
 
   // TMDB provides public community ratings for movies
