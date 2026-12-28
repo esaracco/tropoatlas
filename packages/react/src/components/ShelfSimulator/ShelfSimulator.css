@@ -503,6 +503,7 @@
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: var(--tropo-surface);
 }
 
@@ -540,6 +541,14 @@
 @media (max-width: 767.98px) {
   .shelf-simulator-panel {
     max-height: 42vh;
+  }
+}
+
+@media (max-width: 575.98px) {
+  /* Extend inspector bar into bottom system safe area in fullscreen modal */
+  .shelf-simulator-modal .shelf-inspector-bar {
+    height: calc(46px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

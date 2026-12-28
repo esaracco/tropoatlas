@@ -23,7 +23,7 @@
 
   .header-offcanvas.show .offcanvas-body,
   .header-offcanvas.offcanvas-toggling .offcanvas-body {
-    padding: 14px 16px !important;
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)) 16px !important;
   }
 
   .header-offcanvas.show .ThemeSelector,
@@ -295,7 +295,7 @@
   border-radius: 10px;
   min-width: 224px;
   max-height: calc(100vh - 65px);
-  max-height: calc(100dvh - 65px);
+  max-height: calc(100dvh - 65px - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
