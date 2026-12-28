@@ -70,18 +70,20 @@ export class BasePlugin {
    * Fetches detailed information for a specific item (e.g. additional
    * metadata).
    * @param {Object} item - The base item object.
+   * @param {Object} [options={}] - Optional request options (e.g. { signal }).
    * @returns {Promise<Object>} The item with detailed information attached.
    */
-  async getItemDetails(item) {
+  async getItemDetails(item, options = {}) {
     throw new Error("getItemDetails() must be implemented by the plugin.")
   }
 
   /**
    * Fetches high-res cover image for the item.
    * @param {Object} item
+   * @param {Object} [options={}] - Optional request options (e.g. { signal }).
    * @returns {Promise<{cover: string}|null>}
    */
-  async getItemImage(item) {
+  async getItemImage(item, options = {}) {
     throw new Error("getItemImage() must be implemented by the plugin.")
   }
 

@@ -1,4 +1,3 @@
-import sleep from "sleep-promise"
 import {
   normalize,
   cleanText,
@@ -7,6 +6,12 @@ import {
   updateTag,
   getActiveLanguage,
   BasePlugin,
+  fetchWithTimeout,
+  sleepWithSignal,
+  isAbortError,
+  isNetworkError,
+  isNetworkOrAccessError,
+  isServerAccessErrorStatus,
   FIELD_PLACE,
   FIELD_PRICE,
   FIELD_CATEGORIES,
@@ -219,13 +224,14 @@ export class InventairePlugin extends BasePlugin {
 
   // Rate-limited HTTP client respecting server pacing
   async #request(service, options = {}) {
+    const signal = options.signal || null
     const effectiveLimit = this.getMaxRequestsPerMinute()
     const minDelayMs = Math.ceil(60000 / effectiveLimit)
     const now = Date.now()
     const elapsed = now - this.#lastRequestTime
 
     if (elapsed < minDelayMs) {
-      await sleep(minDelayMs - elapsed)
+      await sleepWithSignal(minDelayMs - elapsed, signal)
     }
     this.#lastRequestTime = Date.now()
 
@@ -239,10 +245,14 @@ export class InventairePlugin extends BasePlugin {
       credentials: "include",
     }
 
-    const response = await fetch(url, fetchOptions)
+    const response = await fetchWithTimeout(url, fetchOptions)
     if (!response.ok) {
       const errorText = await response.text().catch(() => "")
-      throw new Error(`Inventaire API error (${response.status}): ${errorText}`)
+      const err = new Error(
+        `Inventaire API error (${response.status}): ${errorText}`,
+      )
+      err.status = response.status
+      throw err
     }
     return response.json()
   }
@@ -255,8 +265,12 @@ export class InventairePlugin extends BasePlugin {
         this.#isLoggedIn = true
         return true
       }
-    } catch {
-      // 401: no active session
+    } catch (err) {
+      // Propagate connectivity or proxy access errors instead of treating
+      // them as an expired session.
+      if (isNetworkOrAccessError(err) && err.status !== 401) {
+        throw err
+      }
     }
     return false
   }
@@ -381,6 +395,11 @@ export class InventairePlugin extends BasePlugin {
           } catch {
             // Non-critical
           }
+        }
+        // Propagate connectivity, timeout, or proxy restriction errors
+        // instead of reporting invalid credentials.
+        if (isNetworkOrAccessError(err) && err.status !== 401) {
+          throw err
         }
         return false
       } finally {
@@ -921,12 +940,12 @@ export class InventairePlugin extends BasePlugin {
   }
 
   // Fetch Wikipedia API with pacing and User-Agent headers
-  async #fetchWiki(url) {
+  async #fetchWiki(url, signal = null) {
     const minDelayMs = 300
     const now = Date.now()
     const elapsed = now - this.#lastWikipediaRequestTime
     if (elapsed < minDelayMs) {
-      await sleep(minDelayMs - elapsed)
+      await sleepWithSignal(minDelayMs - elapsed, signal)
     }
     this.#lastWikipediaRequestTime = Date.now()
 
@@ -940,24 +959,27 @@ export class InventairePlugin extends BasePlugin {
     }
 
     try {
-      const res = await fetch(url, { headers })
+      const res = await fetchWithTimeout(url, { headers, signal })
       if (res.status === 429) {
         // Back off gracefully on rate limit
-        await sleep(1500)
+        await sleepWithSignal(1500, signal)
         return null
       }
       if (!res.ok) return null
       return await res.json()
-    } catch {
+    } catch (err) {
+      if (isAbortError(err) || signal?.aborted || isNetworkOrAccessError(err)) {
+        throw err
+      }
       return null
     }
   }
 
   // Fetch full article extract (intro and plot summary) from MediaWiki API
-  async #fetchWikiArticleExtract(targetLang, articleTitle) {
+  async #fetchWikiArticleExtract(targetLang, articleTitle, signal = null) {
     const cleanTitle = encodeURIComponent(articleTitle.replace(/\s/g, "_"))
     const url = `https://${targetLang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=true&redirects=true&titles=${cleanTitle}&format=json&origin=*`
-    const data = await this.#fetchWiki(url)
+    const data = await this.#fetchWiki(url, signal)
     const pages = data?.query?.pages
     if (!pages) return null
     const page = Object.values(pages)[0]
@@ -972,12 +994,13 @@ export class InventairePlugin extends BasePlugin {
     isExactSitelink = false,
     bookTitle = null,
     subtitle = null,
+    signal = null,
   ) {
     if (!targetLang || !articleTitle) return null
 
     const cleanTitle = encodeURIComponent(articleTitle.replace(/\s/g, "_"))
     const wikiUrl = `https://${targetLang}.wikipedia.org/api/rest_v1/page/summary/${cleanTitle}?origin=*`
-    const data = await this.#fetchWiki(wikiUrl)
+    const data = await this.#fetchWiki(wikiUrl, signal)
     if (!data || !data.extract) return null
 
     // Ignore disambiguation pages
@@ -1008,6 +1031,7 @@ export class InventairePlugin extends BasePlugin {
       const fullArticle = await this.#fetchWikiArticleExtract(
         targetLang,
         data.title || articleTitle,
+        signal,
       )
       if (fullArticle) {
         extract = fullArticle
@@ -1029,7 +1053,7 @@ export class InventairePlugin extends BasePlugin {
   }
 
   // Fetch Wikipedia article extract using sitelinks or direct search
-  async #fetchWikipediaSummary(item) {
+  async #fetchWikipediaSummary(item, signal = null) {
     let sitelinks = item.sitelinks
     let subtitle = item.subtitle || null
 
@@ -1038,6 +1062,7 @@ export class InventairePlugin extends BasePlugin {
       try {
         const res = await this.#request(
           `api/entities/by-uris?uris=${encodeURIComponent(item.entityUri)}&relatives=wdt:P629`,
+          { signal },
         )
         const entity = res?.entities?.[item.entityUri]
         const rawWorkUri = entity?.claims?.["wdt:P629"]?.[0]
@@ -1055,6 +1080,9 @@ export class InventairePlugin extends BasePlugin {
           if (rawSub) subtitle = cleanText(rawSub)
         }
       } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
         console.warn(
           "Could not fetch entity details from Inventaire:",
           err.message,
@@ -1086,6 +1114,9 @@ export class InventairePlugin extends BasePlugin {
             sitelinks[wikiKey].title,
             null,
             true,
+            null,
+            null,
+            signal,
           )
           if (res) return res
         }
@@ -1098,6 +1129,9 @@ export class InventairePlugin extends BasePlugin {
             val.title,
             null,
             true,
+            null,
+            null,
+            signal,
           )
           if (res) return res
         }
@@ -1118,7 +1152,7 @@ export class InventairePlugin extends BasePlugin {
         const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
           query,
         )}&srlimit=5&format=json&origin=*`
-        const data = await this.#fetchWiki(searchUrl)
+        const data = await this.#fetchWiki(searchUrl, signal)
         const results = data?.query?.search || []
 
         for (const result of results) {
@@ -1129,6 +1163,7 @@ export class InventairePlugin extends BasePlugin {
             false,
             item.title,
             subtitle,
+            signal,
           )
           if (res) return res
         }
@@ -1139,7 +1174,7 @@ export class InventairePlugin extends BasePlugin {
   }
 
   // Fetch book description from Open Library with pacing protection
-  async #fetchOpenLibrarySummary(item) {
+  async #fetchOpenLibrarySummary(item, signal = null) {
     let openLibraryId = item.openLibraryId
 
     // Fetch entity claims if openLibraryId is not yet cached on item
@@ -1147,6 +1182,7 @@ export class InventairePlugin extends BasePlugin {
       try {
         const res = await this.#request(
           `api/entities/by-uris?uris=${encodeURIComponent(item.entityUri)}&relatives=wdt:P629`,
+          { signal },
         )
         const entity = res?.entities?.[item.entityUri]
         const rawWorkUri = entity?.claims?.["wdt:P629"]?.[0]
@@ -1156,6 +1192,9 @@ export class InventairePlugin extends BasePlugin {
           workEntity?.claims?.["wdt:P648"]?.[0] ||
           null
       } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
         console.warn("Could not fetch openLibraryId:", err.message)
       }
     }
@@ -1172,13 +1211,14 @@ export class InventairePlugin extends BasePlugin {
       const now = Date.now()
       const elapsed = now - this.#lastOpenLibraryRequestTime
       if (elapsed < minDelayMs) {
-        await sleep(minDelayMs - elapsed)
+        await sleepWithSignal(minDelayMs - elapsed, signal)
       }
       this.#lastOpenLibraryRequestTime = Date.now()
-      return fetch(url, {
+      return fetchWithTimeout(url, {
         headers: {
           Accept: "application/json",
         },
+        signal,
       })
     }
 
@@ -1241,18 +1281,21 @@ export class InventairePlugin extends BasePlugin {
       }
       return null
     } catch (err) {
+      if (isAbortError(err) || signal?.aborted) {
+        throw err
+      }
       console.warn("Open Library summary fetch error:", err.message)
       return null
     }
   }
 
   // Helper enforcing at least 1000ms delay between BnF SRU API calls
-  async #throttledBnfFetch(url) {
+  async #throttledBnfFetch(url, signal = null) {
     const minDelayMs = 1000
     const now = Date.now()
     const elapsed = now - this.#lastBnfRequestTime
     if (elapsed < minDelayMs) {
-      await sleep(minDelayMs - elapsed)
+      await sleepWithSignal(minDelayMs - elapsed, signal)
     }
     this.#lastBnfRequestTime = Date.now()
     const headers = {
@@ -1261,11 +1304,11 @@ export class InventairePlugin extends BasePlugin {
     if (this.userAgent) {
       headers["User-Agent"] = this.userAgent
     }
-    return fetch(url, { headers })
+    return fetchWithTimeout(url, { headers, signal })
   }
 
   // Fetch book description and catalog URL from BnF SRU service
-  async #fetchBnfSummary(item) {
+  async #fetchBnfSummary(item, signal = null) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       return null
     }
@@ -1303,8 +1346,15 @@ export class InventairePlugin extends BasePlugin {
     for (const query of queries) {
       try {
         const url = `${this.bnfApiBase}/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcxchange&maximumRecords=1&query=${encodeURIComponent(query)}`
-        const res = await this.#throttledBnfFetch(url)
-        if (!res.ok) continue
+        const res = await this.#throttledBnfFetch(url, signal)
+        if (!res.ok) {
+          if (isServerAccessErrorStatus(res.status)) {
+            const err = new Error(`BnF API error (${res.status})`)
+            err.status = res.status
+            throw err
+          }
+          continue
+        }
 
         const xmlText = await res.text()
         const xmlDoc = parser.parseFromString(xmlText, "text/xml")
@@ -1379,6 +1429,13 @@ export class InventairePlugin extends BasePlugin {
           }
         }
       } catch (err) {
+        if (
+          isAbortError(err) ||
+          signal?.aborted ||
+          isNetworkOrAccessError(err)
+        ) {
+          throw err
+        }
         console.warn("BnF summary query failed:", err.message)
       }
     }
@@ -1387,7 +1444,7 @@ export class InventairePlugin extends BasePlugin {
   }
 
   // Extended details for single book (including Wikipedia, BnF, and Open Library)
-  async getItemDetails(item) {
+  async getItemDetails(item, { signal } = {}) {
     const detailed = { ...item }
 
     // Reset corrupted state where later sources overwrote a previous summary
@@ -1427,16 +1484,19 @@ export class InventairePlugin extends BasePlugin {
 
     // Enrich cover image if missing
     if (!detailed.cover) {
-      const imgRes = await this.getItemImage(detailed)
+      const imgRes = await this.getItemImage(detailed, { signal })
       if (imgRes?.cover) {
         detailed.cover = imgRes.cover
       }
     }
 
+    let wikiNetworkError = null
+    let bnfNetworkError = null
+
     // 1. Enrich description with Wikipedia summary
     if (!detailed.wikipediaUrl && !detailed.wikipediaChecked) {
       try {
-        const wikiInfo = await this.#fetchWikipediaSummary(detailed)
+        const wikiInfo = await this.#fetchWikipediaSummary(detailed, signal)
         if (wikiInfo) {
           if (wikiInfo.extract) {
             detailed.description = wikiInfo.extract
@@ -1449,10 +1509,15 @@ export class InventairePlugin extends BasePlugin {
           detailed.bnfUrl = null
           detailed.openLibraryUrl = null
         }
-      } catch (err) {
-        console.warn("Failed to fetch Wikipedia summary:", err.message)
-      } finally {
         detailed.wikipediaChecked = true
+      } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
+        if (isNetworkOrAccessError(err)) {
+          wikiNetworkError = err
+        }
+        console.warn("Failed to fetch Wikipedia summary:", err.message)
       }
     }
 
@@ -1466,7 +1531,7 @@ export class InventairePlugin extends BasePlugin {
       !detailed.bnfChecked
     ) {
       try {
-        const bnfInfo = await this.#fetchBnfSummary(detailed)
+        const bnfInfo = await this.#fetchBnfSummary(detailed, signal)
         if (bnfInfo) {
           if (bnfInfo.extract) {
             detailed.description = bnfInfo.extract
@@ -1478,10 +1543,15 @@ export class InventairePlugin extends BasePlugin {
           detailed.wikipediaUrl = null
           detailed.openLibraryUrl = null
         }
-      } catch (err) {
-        console.warn("Failed to fetch BnF summary:", err.message)
-      } finally {
         detailed.bnfChecked = true
+      } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
+        if (isNetworkOrAccessError(err)) {
+          bnfNetworkError = err
+        }
+        console.warn("Failed to fetch BnF summary:", err.message)
       }
     }
 
@@ -1497,7 +1567,7 @@ export class InventairePlugin extends BasePlugin {
       !detailed.openLibraryUrl
     ) {
       try {
-        const olInfo = await this.#fetchOpenLibrarySummary(detailed)
+        const olInfo = await this.#fetchOpenLibrarySummary(detailed, signal)
         if (olInfo) {
           if (olInfo.extract) {
             detailed.description = olInfo.extract
@@ -1507,8 +1577,23 @@ export class InventairePlugin extends BasePlugin {
           }
         }
       } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
         console.warn("Failed to fetch Open Library summary:", err.message)
       }
+    }
+
+    // Propagate server/network errors when enrichment could not complete so
+    // callers do not cache incomplete items as permanently detailed.
+    const networkFailure = bnfNetworkError || wikiNetworkError
+    if (
+      networkFailure &&
+      !detailed.wikipediaUrl &&
+      !detailed.bnfUrl &&
+      !detailed.openLibraryUrl
+    ) {
+      throw networkFailure
     }
 
     // Fall back to subtitle if description remains empty
@@ -1521,7 +1606,7 @@ export class InventairePlugin extends BasePlugin {
   }
 
   // Cover image getter
-  async getItemImage(item) {
+  async getItemImage(item, { signal } = {}) {
     if (this.devMode) return null
     if (item.cover) return { cover: item.cover }
     const entityUri = item.entityUri || item.entity
@@ -1529,6 +1614,7 @@ export class InventairePlugin extends BasePlugin {
       try {
         const res = await this.#request(
           `api/entities/by-uris?uris=${encodeURIComponent(entityUri)}&relatives=wdt:P629`,
+          { signal },
         )
         const targetUri = res?.redirects?.[entityUri] || entityUri
         const entity =
@@ -1554,7 +1640,10 @@ export class InventairePlugin extends BasePlugin {
           const cover = this.#formatCoverUrl(rawCover)
           return cover ? { cover } : null
         }
-      } catch {
+      } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
         return null
       }
     }
@@ -1592,23 +1681,39 @@ export class InventairePlugin extends BasePlugin {
     }
 
     // Check or establish session before saving when online
+    let skipRemotePrefetch = false
     if (typeof navigator === "undefined" || navigator.onLine !== false) {
-      const loggedIn = await this.#login()
+      try {
+        const loggedIn = await this.#login()
 
-      if (!loggedIn) {
-        throw new Error(
-          t(
-            "Authentication failed on {{provider}}. Please check your username and password.",
-            {
-              provider: this.getProviderInfo().name,
-            },
-          ),
-        )
+        if (!loggedIn) {
+          throw new Error(
+            t(
+              "Authentication failed on {{provider}}. Please check your username and password.",
+              {
+                provider: this.getProviderInfo().name,
+              },
+            ),
+          )
+        }
+      } catch (err) {
+        const hasSwController =
+          typeof navigator !== "undefined" &&
+          Boolean(navigator.serviceWorker?.controller)
+        if (isNetworkError(err) && hasSwController) {
+          // Proceed to PUT so Workbox BackgroundSync can queue the mutation
+          skipRemotePrefetch = true
+        } else {
+          throw err
+        }
       }
     }
 
     let noteText = item.notes || ""
-    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+    if (
+      !skipRemotePrefetch &&
+      (typeof navigator === "undefined" || navigator.onLine !== false)
+    ) {
       try {
         const res = await this.#request(
           `api/items/by-ids?ids=${encodeURIComponent(itemId)}`,

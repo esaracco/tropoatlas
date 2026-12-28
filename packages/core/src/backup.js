@@ -7,9 +7,20 @@ import {
   setItem,
 } from "./storage.js"
 import { useCollectionStore } from "./index.js"
+import {
+  checkServerAccess,
+  fetchWithTimeout,
+  isAbortError,
+  isNetworkOrAccessError,
+  isServerAccessErrorStatus,
+  sleepWithSignal,
+} from "./network.js"
 
 // Current version of the portable collection backup ZIP archive format
 export const BACKUP_FORMAT_VERSION = 1
+
+// Maximum consecutive connectivity/access errors before aborting export
+const MAX_CONSECUTIVE_NETWORK_ERRORS = 3
 
 // Dummy marker function allowing static analyzer to extract i18n keys.
 const t = (s) => s
@@ -48,6 +59,7 @@ const getCachedImageBlob = async (
   allowNetwork = true,
   throttledFetch = null,
   getImageProxyUrl = null,
+  signal = null,
 ) => {
   if (!url) return null
 
@@ -99,7 +111,7 @@ const getCachedImageBlob = async (
         }
       }
 
-      const doFetch = () => fetch(proxyUrl)
+      const doFetch = () => fetchWithTimeout(proxyUrl, { signal })
       const response = throttledFetch
         ? await throttledFetch(doFetch)
         : await doFetch()
@@ -141,8 +153,18 @@ const getCachedImageBlob = async (
           "Image proxy returned 404. " +
             "Skipping external image fetching during backup export.",
         )
+      } else if (isServerAccessErrorStatus(response.status)) {
+        const err = new Error(`Image proxy error (${response.status})`)
+        err.status = response.status
+        throw err
       }
     } catch (err) {
+      if (isAbortError(err) || signal?.aborted) {
+        throw new Error("Export cancelled")
+      }
+      if (isNetworkOrAccessError(err)) {
+        throw err
+      }
       console.warn("Failed to fetch image via proxy:", err.message)
     }
   }
@@ -160,13 +182,13 @@ const createRateLimiter = (requestsPerMinute, signal = null) => {
     if (signal?.aborted) {
       throw new Error("Export cancelled")
     }
-    const now = Date.now()
-    const elapsed = now - lastRequestTime
+    const elapsed = Date.now() - lastRequestTime
     if (elapsed < delayMs) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs - elapsed))
-    }
-    if (signal?.aborted) {
-      throw new Error("Export cancelled")
+      try {
+        await sleepWithSignal(delayMs - elapsed, signal)
+      } catch {
+        throw new Error("Export cancelled")
+      }
     }
     lastRequestTime = Date.now()
     return fn()
@@ -360,14 +382,18 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
   // Calculate remaining network calls for progress and countdown estimation
   let remainingApiCalls = 0
   let remainingImageCalls = 0
+  let needsImageLookup = false
 
   if (enrichMissing) {
     for (const [, rawItem] of entries) {
       const isDetailed = isItemDetailed
         ? isItemDetailed(rawItem)
         : Boolean(rawItem.hasDetails)
-      if (!isDetailed) {
+      if (getItemDetails && !isDetailed) {
         remainingApiCalls++
+      }
+      if (getItemImage && !rawItem.cover) {
+        needsImageLookup = true
       }
       if (rawItem.cover && !rawItem.cover.startsWith("data:")) {
         let isCached = false
@@ -387,6 +413,31 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
         }
       }
     }
+
+    // Fail fast before looping if remote enrichment is needed and the server
+    // is offline, unreachable, or access-restricted.
+    const needsNetwork =
+      remainingApiCalls > 0 || remainingImageCalls > 0 || needsImageLookup
+    if (needsNetwork) {
+      const access = await checkServerAccess({ signal })
+      if (!access.reachable) {
+        if (access.reason === "cancelled") {
+          throw new Error("Export cancelled")
+        }
+        if (access.reason === "offline") {
+          throw new Error(
+            t(
+              "You are offline. Disable downloading missing covers and details to export cached data only.",
+            ),
+          )
+        }
+        throw new Error(
+          t(
+            "Server is unreachable or access is restricted. Disable downloading missing covers and details to export cached data only.",
+          ),
+        )
+      }
+    }
   }
 
   const reportProgress = (percent, remainingSecs = null, phase = "") => {
@@ -401,6 +452,7 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
   const exportedItems = {}
   let hasUpdatedItems = false
   let failedItemsCount = 0
+  let consecutiveNetworkErrors = 0
 
   try {
     for (let i = 0; i < totalEntries; i++) {
@@ -410,8 +462,11 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
 
       const [key, rawItem] = entries[i]
       let localItem = { ...rawItem }
+      const hadInitialCover = Boolean(localItem.cover)
       const itemId = localItem.id || localItem.instanceid || key
       let itemFailed = false
+      let itemNetworkError = false
+      let itemNetworkSuccess = false
       let zipCoverPath = null
 
       // Parallel execution of details fetching (API) and cover download (Image)
@@ -421,14 +476,22 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
           : Boolean(localItem.hasDetails)
         if (enrichMissing && getItemDetails && !isDetailed) {
           try {
-            const detailed = await apiThrottler(() => getItemDetails(localItem))
+            const detailed = await apiThrottler(() =>
+              getItemDetails(localItem, { signal }),
+            )
             if (detailed) {
               localItem = { ...localItem, ...detailed, hasDetails: true }
               hasUpdatedItems = true
+              itemNetworkSuccess = true
             }
           } catch (err) {
-            if (signal?.aborted) throw new Error("Export cancelled")
+            if (signal?.aborted || isAbortError(err)) {
+              throw new Error("Export cancelled")
+            }
             itemFailed = true
+            if (isNetworkOrAccessError(err)) {
+              itemNetworkError = true
+            }
             console.warn(
               `Failed to fetch details for item ${itemId}:`,
               err.message,
@@ -441,14 +504,22 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
         // Fetch missing cover URL if requested
         if (enrichMissing && getItemImage && !localItem.cover) {
           try {
-            const images = await apiThrottler(() => getItemImage(localItem))
+            const images = await apiThrottler(() =>
+              getItemImage(localItem, { signal }),
+            )
             if (images && images.cover) {
               localItem.cover = images.cover
               hasUpdatedItems = true
+              itemNetworkSuccess = true
             }
           } catch (err) {
-            if (signal?.aborted) throw new Error("Export cancelled")
+            if (signal?.aborted || isAbortError(err)) {
+              throw new Error("Export cancelled")
+            }
             itemFailed = true
+            if (isNetworkOrAccessError(err)) {
+              itemNetworkError = true
+            }
             console.warn(
               `Failed to fetch image for item ${itemId}:`,
               err.message,
@@ -474,13 +545,29 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
 
           // If not cached, image fetch will only go through network proxy
           // when enrichMissing is true
-          const coverBlob = await getCachedImageBlob(
-            localItem.cover,
-            coversCache,
-            enrichMissing,
-            enrichMissing ? imageThrottler : null,
-            getImageProxyUrl,
-          )
+          let coverBlob = null
+          try {
+            coverBlob = await getCachedImageBlob(
+              localItem.cover,
+              coversCache,
+              enrichMissing,
+              enrichMissing ? imageThrottler : null,
+              getImageProxyUrl,
+              signal,
+            )
+          } catch (err) {
+            if (signal?.aborted || isAbortError(err)) {
+              throw new Error("Export cancelled")
+            }
+            itemFailed = true
+            if (isNetworkOrAccessError(err)) {
+              itemNetworkError = true
+            }
+            console.warn(
+              `Failed to download cover for item ${itemId}:`,
+              err.message,
+            )
+          }
 
           if (!isCached && enrichMissing) {
             remainingImageCalls = Math.max(0, remainingImageCalls - 1)
@@ -491,6 +578,9 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
             const relativePath = `covers/${itemId}.${ext}`
             coversFolder.file(`${itemId}.${ext}`, coverBlob)
             zipCoverPath = relativePath
+            if (!isCached && enrichMissing) {
+              itemNetworkSuccess = true
+            }
           } else if (enrichMissing && !isCached) {
             itemFailed = true
           }
@@ -503,6 +593,7 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
 
       // If cover was discovered during detailTask and not yet processed
       if (
+        !hadInitialCover &&
         localItem.cover &&
         !zipCoverPath &&
         !localItem.cover.startsWith("data:")
@@ -512,6 +603,23 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
 
       if (itemFailed) {
         failedItemsCount++
+      }
+
+      if (itemNetworkSuccess) {
+        consecutiveNetworkErrors = 0
+      } else if (itemNetworkError) {
+        consecutiveNetworkErrors++
+        if (consecutiveNetworkErrors >= MAX_CONSECUTIVE_NETWORK_ERRORS) {
+          throw new Error(
+            hasUpdatedItems
+              ? t(
+                  "Server became unreachable during export. Already downloaded data has been saved locally.",
+                )
+              : t(
+                  "Server is unreachable or access is restricted. Disable downloading missing covers and details to export cached data only.",
+                ),
+          )
+        }
       }
 
       // Preserve clean local item in storage with valid proxy/web URL

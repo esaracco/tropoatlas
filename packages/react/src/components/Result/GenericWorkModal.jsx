@@ -11,6 +11,8 @@ import {
   normalizeCategoryKey,
   buildCanonicalCategoryMap,
   alignCategories,
+  isNetworkError,
+  isServerAccessErrorStatus,
 } from "@tropo/core"
 import { LedsClient } from "@tropo/leds"
 import { useTranslation } from "react-i18next"
@@ -355,6 +357,9 @@ const WorkModalContent = ({
         toast.success(t("Changes saved"), { autoClose: 2000 })
       }
     } catch (e) {
+      const hasSwController =
+        typeof navigator !== "undefined" &&
+        Boolean(navigator.serviceWorker?.controller)
       if (navigator.onLine === false) {
         toast.info(
           t(
@@ -362,6 +367,21 @@ const WorkModalContent = ({
           ),
           { autoClose: false },
         )
+      } else if (isNetworkError(e) && hasSwController) {
+        toast.info(
+          t(
+            "Server is unreachable. Your changes have been saved locally and will be synchronized when the connection is restored.",
+          ),
+          { autoClose: false },
+        )
+      } else if (
+        isNetworkError(e) ||
+        (isServerAccessErrorStatus(e?.status) && e.status !== 401)
+      ) {
+        console.error(e.message)
+        toast.error(t("Server is unreachable or access is restricted."), {
+          autoClose: false,
+        })
       } else {
         console.error(e.message)
         toast.error(

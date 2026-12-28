@@ -1,5 +1,6 @@
 import { useAppStore, useCollectionStore } from "./index.js"
 import { getActiveLanguage, normalizeCategoryKey } from "./utils.js"
+import { checkServerAccess, isNetworkError } from "./network.js"
 import {
   setLargeItem,
   getLargeItem,
@@ -32,6 +33,14 @@ export const syncCollection = async ({
   if (onProgress) onProgress(0)
 
   try {
+    const access = await checkServerAccess()
+    if (!access.reachable) {
+      if (access.reason !== "offline" && onError) {
+        onError(_("Server is unreachable or access is restricted."))
+      }
+      return false
+    }
+
     const currentSyncId = plugin.getSyncIdentifier()
     const previousSyncId = getItem("syncIdentifier")
     const isTargetChanged = Boolean(
@@ -130,9 +139,11 @@ export const syncCollection = async ({
       typeof navigator === "undefined" || navigator.onLine !== false
     if (isOnline && onError) {
       const providerName = plugin.getProviderInfo().name
-      const msg = e.message
-        ? e.message
-        : _("An error occurred while using the {{provider}} API!")
+      const msg = isNetworkError(e)
+        ? _("Server is unreachable or access is restricted.")
+        : e.message
+          ? e.message
+          : _("An error occurred while using the {{provider}} API!")
       onError(msg, { provider: providerName })
     }
     return false

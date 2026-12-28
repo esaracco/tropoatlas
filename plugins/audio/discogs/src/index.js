@@ -1,4 +1,3 @@
-import sleep from "sleep-promise"
 import {
   hasLatinLetter,
   hasNonLatinLetter,
@@ -8,6 +7,9 @@ import {
   BasePlugin,
   getItem,
   setItem,
+  fetchWithTimeout,
+  sleepWithSignal,
+  isAbortError,
   FIELD_PLACE,
   FIELD_PRICE,
   FIELD_CATEGORIES,
@@ -96,7 +98,7 @@ export class DiscogsPlugin extends BasePlugin {
     }
   }
 
-  async #request(method, service, args, retryCount = 0) {
+  async #request(method, service, args, retryCount = 0, signal = null) {
     // Respect rate limit: minimum delay between consecutive calls
     // (default 55 requests/minute).
     const effectiveLimit = Math.max(
@@ -107,7 +109,7 @@ export class DiscogsPlugin extends BasePlugin {
     const now = Date.now()
     const elapsed = now - this.#lastRequestTime
     if (elapsed < minDelayMs) {
-      await sleep(minDelayMs - elapsed)
+      await sleepWithSignal(minDelayMs - elapsed, signal)
     }
     this.#lastRequestTime = Date.now()
 
@@ -118,21 +120,22 @@ export class DiscogsPlugin extends BasePlugin {
       headers: {
         "content-type": "application/json;charset=utf-8",
       },
+      signal,
     }
 
     let url = `${this.apiBase}/${service}`
     if (method === "GET" && args) url += `?${args}`
     if (method === "POST" && args) options.body = JSON.stringify(args)
 
-    const r = await fetch(url, options)
+    const r = await fetchWithTimeout(url, options)
 
     // Handle 429 Too Many Requests with automatic backoff and retry
     if (r.status === 429 && retryCount < 3) {
       console.warn(
         `Discogs API rate limit reached (429). Retrying after backoff (attempt ${retryCount + 1}/3)...`,
       )
-      await sleep(8000 * (retryCount + 1))
-      return this.#request(method, service, args, retryCount + 1)
+      await sleepWithSignal(8000 * (retryCount + 1), signal)
+      return this.#request(method, service, args, retryCount + 1, signal)
     }
 
     if (r.ok) {
@@ -141,7 +144,7 @@ export class DiscogsPlugin extends BasePlugin {
       if (remainingHeader !== null) {
         const remaining = parseInt(remainingHeader, 10)
         if (!isNaN(remaining) && remaining <= 1) {
-          await sleep(2000)
+          await sleepWithSignal(2000, signal)
         }
       }
 
@@ -149,7 +152,9 @@ export class DiscogsPlugin extends BasePlugin {
       return text ? JSON.parse(text) : null
     }
 
-    throw new Error(`Discogs API Error (${r.status}): ${r.statusText}`)
+    const err = new Error(`Discogs API Error (${r.status}): ${r.statusText}`)
+    err.status = r.status
+    throw err
   }
 
   async getFieldsId() {
@@ -362,12 +367,15 @@ export class DiscogsPlugin extends BasePlugin {
     return formatted
   }
 
-  async getItemDetails(item) {
+  async getItemDetails(item, { signal } = {}) {
     let master = null
     if (item.masterid) {
       try {
-        master = await this.getMaster({ id: item.masterid })
+        master = await this.getMaster({ id: item.masterid, signal })
       } catch (err) {
+        if (isAbortError(err) || signal?.aborted) {
+          throw err
+        }
         console.warn(
           `Could not fetch master ${item.masterid} for release ${item.releaseid}:`,
           err,
@@ -376,6 +384,7 @@ export class DiscogsPlugin extends BasePlugin {
     }
     const release = await this.getRelease({
       id: item.releaseid,
+      signal,
     })
 
     let year = item.year
@@ -442,9 +451,9 @@ export class DiscogsPlugin extends BasePlugin {
     }
   }
 
-  async getItemImage(item) {
+  async getItemImage(item, { signal } = {}) {
     if (this.devMode || !item.releaseid) return null
-    const r = await this.getRelease({ id: item.releaseid })
+    const r = await this.getRelease({ id: item.releaseid, signal })
     if (r && r.images && r.images.length > 0) {
       const cover = r.images[0].uri?.replace(
         "https://i.discogs.com/",
@@ -455,12 +464,12 @@ export class DiscogsPlugin extends BasePlugin {
     return null
   }
 
-  getMaster({ id }) {
-    return this.#request("GET", `masters/${id}`)
+  getMaster({ id, signal }) {
+    return this.#request("GET", `masters/${id}`, undefined, 0, signal)
   }
 
-  getRelease({ id }) {
-    return this.#request("GET", `releases/${id}`)
+  getRelease({ id, signal }) {
+    return this.#request("GET", `releases/${id}`, undefined, 0, signal)
   }
 
   async updateItem({ folderid, releaseid, id, instanceid }, changes) {

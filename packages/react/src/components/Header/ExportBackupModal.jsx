@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faClock, faCheckCircle } from "@fortawesome/free-solid-svg-icons"
 import ConfirmModal from "../../ConfirmModal/index.jsx"
 import {
+  useAppStore,
   useCollectionStore,
   exportCollectionBackupZIP,
   estimateExportBackupDuration,
@@ -22,6 +23,7 @@ export const ExportBackupModal = ({
   appName = "TropoAtlas",
 }) => {
   const { t } = useTranslation()
+  const isOnline = useAppStore((s) => s.isOnline)
   const [enrichMissing, setEnrichMissing] = useState(false)
   const [isLoadingStats, setIsLoadingStats] = useState(false)
   const [exportStats, setExportStats] = useState({
@@ -36,6 +38,13 @@ export const ExportBackupModal = ({
     remainingSeconds: 0,
   })
   const abortControllerRef = useRef(null)
+
+  // Reset enrichment option when browser goes offline
+  useEffect(() => {
+    if (!isOnline && enrichMissing) {
+      setEnrichMissing(false)
+    }
+  }, [isOnline, enrichMissing])
 
   // Calculate estimated time when export confirmation modal opens
   useEffect(() => {
@@ -131,7 +140,9 @@ export const ExportBackupModal = ({
       ) {
         toast.info(t("Export cancelled"))
       } else {
-        toast.error(`${t("Export failed:")} ${t(err.message)}`)
+        toast.error(`${t("Export failed:")} ${t(err.message)}`, {
+          autoClose: 8000,
+        })
       }
     } finally {
       setIsBusy(false)
@@ -163,8 +174,13 @@ export const ExportBackupModal = ({
           <Form.Check
             type="checkbox"
             id="enrich-export-checkbox"
-            label={t("Download missing covers and details")}
+            label={
+              isOnline
+                ? t("Download missing covers and details")
+                : `${t("Download missing covers and details")} (${t("Offline mode")})`
+            }
             checked={enrichMissing}
+            disabled={!isOnline}
             onChange={(e) => setEnrichMissing(e.target.checked)}
           />
         </Form.Group>

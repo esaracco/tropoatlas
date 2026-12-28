@@ -109,6 +109,7 @@ export const useCollectionStore = create(
 
 export * from "./storage.js"
 export * from "./utils.js"
+export * from "./network.js"
 export * from "./plugin.js"
 export * from "./backup.js"
 export * from "./sync.js"

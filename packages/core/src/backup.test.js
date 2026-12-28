@@ -182,6 +182,99 @@ describe("backup.js - ZIP Export", () => {
     // Local IndexedDB copy MUST preserve valid /api/ proxy URL
     expect(memoryStore.items["101"].cover).toBe("/api/proxy-image/sample.jpg")
   })
+
+  it("should fail fast when enrichMissing is true and server is forbidden", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 403 }),
+    )
+    const getItemDetails = vi.fn()
+
+    await expect(
+      exportCollectionBackupZIP({
+        appName: "tropoaudio",
+        enrichMissing: true,
+        getItemDetails,
+      }),
+    ).rejects.toThrow(
+      "Server is unreachable or access is restricted. Disable downloading missing covers and details to export cached data only.",
+    )
+    expect(getItemDetails).not.toHaveBeenCalled()
+  })
+
+  it("should skip reachability probe when all items and covers are cached", async () => {
+    const memoryStore = {
+      items: {
+        101: {
+          id: "101",
+          title: "Album 1",
+          hasDetails: true,
+          cover: "data:image/jpeg;base64,/9j/4AAQ",
+        },
+      },
+      categories: [],
+    }
+    vi.spyOn(storage, "getLargeItem").mockImplementation(
+      async (k) => memoryStore[k],
+    )
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    const result = await exportCollectionBackupZIP({
+      appName: "tropoaudio",
+      enrichMissing: true,
+    })
+
+    expect(result.success).toBe(true)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("should trip circuit breaker after 3 consecutive network errors and save progress", async () => {
+    const memoryStore = {
+      items: {
+        1: { id: "1", title: "Item 1" },
+        2: { id: "2", title: "Item 2" },
+        3: { id: "3", title: "Item 3" },
+        4: { id: "4", title: "Item 4" },
+        5: { id: "5", title: "Item 5" },
+      },
+      categories: [],
+    }
+    vi.spyOn(storage, "getLargeItem").mockImplementation(
+      async (k) => memoryStore[k],
+    )
+    const setLargeSpy = vi
+      .spyOn(storage, "setLargeItem")
+      .mockImplementation(async (k, v) => {
+        memoryStore[k] = v
+      })
+
+    // Allow pre-flight probe to succeed
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 200 }),
+    )
+
+    const getItemDetails = vi.fn().mockImplementation(async (item) => {
+      if (item.id === "1") {
+        return { ...item, notes: "Enriched", hasDetails: true }
+      }
+      throw new TypeError("Failed to fetch")
+    })
+
+    await expect(
+      exportCollectionBackupZIP({
+        appName: "tropoaudio",
+        enrichMissing: true,
+        maxRequestsPerMinute: 60000,
+        getItemDetails,
+      }),
+    ).rejects.toThrow(
+      "Server became unreachable during export. Already downloaded data has been saved locally.",
+    )
+
+    // Stopped after item 1 succeeded + items 2, 3, 4 failed (item 5 skipped)
+    expect(getItemDetails).toHaveBeenCalledTimes(4)
+    expect(setLargeSpy).toHaveBeenCalled()
+    expect(memoryStore.items["1"].hasDetails).toBe(true)
+  })
 })
 
 describe("backup.js - ZIP Import", () => {

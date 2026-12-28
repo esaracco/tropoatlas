@@ -1,4 +1,3 @@
-import sleep from "sleep-promise"
 import {
   normalize,
   cleanText,
@@ -7,6 +6,9 @@ import {
   updateTag,
   getActiveLanguage,
   BasePlugin,
+  fetchWithTimeout,
+  sleepWithSignal,
+  isAbortError,
   FIELD_PLACE,
   FIELD_PRICE,
   FIELD_RATING,
@@ -77,14 +79,14 @@ export class TMDBPlugin extends BasePlugin {
   }
 
   // Rate-limited HTTP request client with backoff on 429
-  async #request(service, queryParams = "", retryCount = 0) {
+  async #request(service, queryParams = "", retryCount = 0, signal = null) {
     const effectiveLimit = this.getMaxRequestsPerMinute()
     const minDelayMs = Math.ceil(60000 / effectiveLimit)
     const now = Date.now()
     const elapsed = now - this.#lastRequestTime
 
     if (elapsed < minDelayMs) {
-      await sleep(minDelayMs - elapsed)
+      await sleepWithSignal(minDelayMs - elapsed, signal)
     }
     this.#lastRequestTime = Date.now()
 
@@ -98,9 +100,10 @@ export class TMDBPlugin extends BasePlugin {
       headers: {
         "content-type": "application/json;charset=utf-8",
       },
+      signal,
     }
 
-    const res = await fetch(url, options)
+    const res = await fetchWithTimeout(url, options)
 
     // Handle 429 Too Many Requests with automatic backoff
     if (res.status === 429 && retryCount < 3) {
@@ -108,12 +111,14 @@ export class TMDBPlugin extends BasePlugin {
       const delay = retryAfterHeader
         ? parseInt(retryAfterHeader, 10) * 1000
         : 2000 * (retryCount + 1)
-      await sleep(delay)
-      return this.#request(service, queryParams, retryCount + 1)
+      await sleepWithSignal(delay, signal)
+      return this.#request(service, queryParams, retryCount + 1, signal)
     }
 
     if (!res.ok) {
-      throw new Error(`TMDB API Error (${res.status}): ${res.statusText}`)
+      const err = new Error(`TMDB API Error (${res.status}): ${res.statusText}`)
+      err.status = res.status
+      throw err
     }
 
     const text = await res.text()
@@ -358,14 +363,17 @@ export class TMDBPlugin extends BasePlugin {
     return item
   }
 
-  async getItemImage(item) {
+  async getItemImage(item, { signal } = {}) {
     if (this.devMode || !item?.id) return null
     try {
-      const data = await this.#request(`3/movie/${item.id}`)
+      const data = await this.#request(`3/movie/${item.id}`, "", 0, signal)
       if (data && data.poster_path) {
         return { cover: `/api/tmdb-image/t/p/w342${data.poster_path}` }
       }
-    } catch {
+    } catch (err) {
+      if (isAbortError(err) || signal?.aborted) {
+        throw err
+      }
       return null
     }
     return { cover: item?.cover || null }
@@ -507,7 +515,7 @@ export class TMDBPlugin extends BasePlugin {
 
     const mediaType = item.media_type || "movie"
     const url = `${this.apiBase}/4/list/${cleanId}/items`
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: "PUT",
       headers: { "content-type": "application/json;charset=utf-8" },
       body: JSON.stringify({
@@ -534,22 +542,30 @@ export class TMDBPlugin extends BasePlugin {
         (statusMessage &&
           statusMessage.toLowerCase().includes("write permission"))
       ) {
-        throw new Error(
+        const err = new Error(
           t(
             "Write permission required: your TMDB token does not have write access. Please generate a user access token with write permission in your TMDB account.",
           ),
         )
+        err.status = res.status
+        throw err
       }
 
       if (statusMessage) {
-        throw new Error(`TMDB API error (${res.status}): ${statusMessage}`)
+        const err = new Error(
+          `TMDB API error (${res.status}): ${statusMessage}`,
+        )
+        err.status = res.status
+        throw err
       }
 
-      throw new Error(
+      const err = new Error(
         t("TMDB API error ({{status}}): could not save item.", {
           status: res.status,
         }),
       )
+      err.status = res.status
+      throw err
     }
 
     // Return the updated item fields so the store can be patched locally

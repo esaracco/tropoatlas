@@ -304,7 +304,10 @@ export class LedsClient {
 
   async ping() {
     try {
-      const response = await fetch(`${this.apiBase}/ping`, { method: "GET" })
+      const response = await fetch(`${this.apiBase}/ping`, {
+        method: "GET",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      })
       return response.ok
     } catch (err) {
       console.warn("LEDs ping failed:", err.message)
