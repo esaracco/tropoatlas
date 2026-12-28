@@ -6,6 +6,7 @@ import {
   faCog,
   faSync,
   faLayerGroup,
+  faLightbulb,
   faPalette,
   faInfoCircle,
   faLanguage,
@@ -26,12 +27,19 @@ import { toast } from "react-toastify"
 import { ExportBackupModal } from "./ExportBackupModal"
 import { ImportBackupModal } from "./ImportBackupModal"
 
-export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
+export const OptionsMenu = ({
+  plugin,
+  shelfConfig,
+  setLeds = false,
+  appName,
+}) => {
   const { t } = useTranslation()
   const terminology = getPluginTerminology(plugin)
   const isOnline = useAppStore((s) => s.isOnline)
   const isSyncing = useAppStore((s) => s.isSyncing)
   const setShowAbout = useAppStore((s) => s.setShowAbout)
+  const ledsMuted = useAppStore((s) => s.ledsMuted)
+  const setLedsMuted = useAppStore((s) => s.setLedsMuted)
   const showShelfSimulator = useAppStore((s) => s.showShelfSimulator)
   const setShowShelfSimulator = useAppStore((s) => s.setShowShelfSimulator)
 
@@ -212,6 +220,30 @@ export const OptionsMenu = ({ plugin, shelfConfig, appName }) => {
               />
               <span>{t("Virtual shelves")}</span>
             </Dropdown.Item>
+          )}
+
+          {setLeds && (
+            <label
+              htmlFor="options-physical-leds-switch"
+              className={`options-menu-switch-row d-flex align-items-center justify-content-between gap-3 py-2${ledsMuted ? " is-muted" : ""}`}
+            >
+              <span className="d-flex align-items-center gap-2">
+                <FontAwesomeIcon
+                  icon={faLightbulb}
+                  className="options-menu-icon"
+                />
+                <span>{t("Physical LEDs")}</span>
+              </span>
+              <span className="form-check form-switch options-menu-switch mb-0">
+                <Form.Check.Input
+                  type="checkbox"
+                  role="switch"
+                  id="options-physical-leds-switch"
+                  checked={!ledsMuted}
+                  onChange={(e) => setLedsMuted(!e.target.checked)}
+                />
+              </span>
+            </label>
           )}
 
           <Dropdown.Item

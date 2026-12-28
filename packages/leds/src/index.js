@@ -284,6 +284,12 @@ export class LedsClient {
       })
     }
 
+    const hasCommands = !isReset && payload.length > 0
+    if (!hasCommands) {
+      // Stop heartbeat immediately so reset failures do not leave it running
+      this.stopHeartbeat()
+    }
+
     const body = new URLSearchParams()
     body.append("data", JSON.stringify(payload))
 
@@ -293,10 +299,8 @@ export class LedsClient {
       ...fetchOptions,
     })
 
-    if (!isReset && payload.length > 0) {
+    if (hasCommands) {
       this.startHeartbeat()
-    } else {
-      this.stopHeartbeat()
     }
 
     return response

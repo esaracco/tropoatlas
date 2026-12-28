@@ -28,6 +28,7 @@ import { getPluginTerminology } from "@tropo/core"
 export const Header = ({
   plugin,
   shelfConfig,
+  setLeds = false,
   showFormats = false,
   appName,
 }) => {
@@ -323,6 +324,7 @@ export const Header = ({
               <OptionsMenu
                 plugin={plugin}
                 shelfConfig={shelfConfig}
+                setLeds={setLeds}
                 appName={appName}
               />
             </div>

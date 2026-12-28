@@ -212,6 +212,57 @@
   white-space: nowrap;
 }
 
+.InfoBar .leds-paused-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tropo-text);
+  background: var(--tropo-accent-subtle);
+  border: 1px solid var(--tropo-accent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.InfoBar .leds-paused-badge:hover,
+.InfoBar .leds-paused-badge:focus-visible {
+  background: var(--tropo-accent);
+  color: var(--tropo-bg);
+  outline: none;
+}
+
+.InfoBar .leds-paused-badge-icon {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.InfoBar .leds-paused-badge:hover .leds-paused-badge-icon,
+.InfoBar .leds-paused-badge:focus-visible .leds-paused-badge-icon {
+  opacity: 1;
+}
+
+.InfoBar.noresult .leds-paused-badge {
+  border-color: var(--tropo-danger-border);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--tropo-danger-text);
+}
+
+.InfoBar.noresult .leds-paused-badge:hover,
+.InfoBar.noresult .leds-paused-badge:focus-visible {
+  border-color: var(--tropo-danger-text);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--tropo-danger-text);
+}
+
 @media (max-width: 575.98px) {
   .InfoBar {
     gap: 5px 6px;

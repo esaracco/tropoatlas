@@ -67,6 +67,7 @@ export const Result = ({
 }) => {
   const { t } = useTranslation()
   const isOnline = useAppStore((s) => s.isOnline)
+  const ledsMuted = useAppStore((s) => s.ledsMuted)
   const setLedCommands = useAppStore((s) => s.setLedCommands)
   const activeInstanceId = useAppStore((s) => s.activeWorkId)
   const setActiveInstanceId = useAppStore((s) => s.setActiveWorkId)
@@ -88,10 +89,11 @@ export const Result = ({
   const releases = useCollectionStore((s) => s.items)
   const sort = useCollectionStore((s) => s.sort)
   const gridDensity = useCollectionStore((s) => s.gridDensity)
-  const turnOffLeds = useRef(false)
+  const isHardwareLitRef = useRef(false)
   const [ledRefreshCount, setLedRefreshCount] = useState(0)
   const winWidth = useWindowWidth(0)
   const ledsEnabled = setLeds || Boolean(shelfConfig)
+  const hardwareActive = Boolean(setLeds && isOnline && !ledsMuted)
 
   // MEMOIZED FILTERING
   const canonicalCategoryMap = useMemo(
@@ -346,23 +348,23 @@ export const Result = ({
 
       setLedCommands(ledCommands)
 
-      if (ledCommands.length > 0) {
-        turnOffLeds.current = true
-        if (setLeds && isOnline) {
-          try {
-            await ledsClient.setLeds(ledCommands)
-          } catch {
-            // Handled by ledsClient.onError
-          }
+      if (hardwareActive && ledCommands.length > 0) {
+        isHardwareLitRef.current = true
+        try {
+          await ledsClient.setLeds(ledCommands)
+        } catch {
+          // Handled by ledsClient.onError
         }
-      } else if (turnOffLeds.current) {
-        turnOffLeds.current = false
+      } else if (isHardwareLitRef.current) {
+        isHardwareLitRef.current = false
         if (setLeds && isOnline) {
           try {
             await ledsClient.setLeds()
           } catch {
             // Handled by ledsClient.onError
           }
+        } else {
+          ledsClient.stopHeartbeat()
         }
       }
     }
@@ -370,6 +372,7 @@ export const Result = ({
     manageLeds()
   }, [
     ledsEnabled,
+    hardwareActive,
     setLeds,
     isOnline,
     ledsClient,
@@ -434,7 +437,9 @@ export const Result = ({
           currency={currency}
           shelfConfig={shelfConfig}
           onRefreshLeds={
-            setLeds ? () => setLedRefreshCount((c) => c + 1) : null
+            setLeds && !ledsMuted
+              ? () => setLedRefreshCount((c) => c + 1)
+              : null
           }
           renderHeaderDetails={renderHeaderDetails}
           renderExtraRows={renderExtraRows}

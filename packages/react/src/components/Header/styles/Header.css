@@ -360,6 +360,68 @@
   font-size: 0.9rem;
 }
 
+.options-menu-popover .options-menu-switch-row {
+  color: var(--tropo-text, inherit);
+  font-size: 0.9rem;
+  border-radius: 6px;
+  margin: 2px 4px;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  width: calc(100% - 8px);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.options-menu-popover .options-menu-switch-row:hover {
+  background-color: var(--tropo-accent-subtle, rgba(255, 255, 255, 0.1));
+}
+
+.options-menu-popover .options-menu-switch-row.is-muted .options-menu-icon {
+  opacity: 0.45;
+}
+
+.options-menu-popover .options-menu-switch {
+  display: flex;
+  align-items: center;
+  min-height: auto;
+  padding-left: 0;
+  margin: 0;
+}
+
+.options-menu-popover .options-menu-switch .form-check-input {
+  float: none;
+  margin: 0;
+  cursor: pointer;
+}
+
+.options-menu-popover .options-menu-switch .form-check-input:not(:checked) {
+  background-color: var(--tropo-surface);
+  border-color: var(--tropo-border);
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28255, 255, 255, 0.45%29'/%3e%3c/svg%3e");
+}
+
+[data-theme="light"]
+  .options-menu-popover
+  .options-menu-switch
+  .form-check-input:not(:checked) {
+  background-color: var(--tropo-surface-3);
+  border-color: rgba(0, 0, 0, 0.25);
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280, 0, 0, 0.35%29'/%3e%3c/svg%3e");
+}
+
+.options-menu-popover .options-menu-switch .form-check-input:checked {
+  background-color: var(--tropo-accent);
+  border-color: var(--tropo-accent);
+}
+
+.options-menu-popover .options-menu-switch .form-check-input:focus {
+  border-color: var(--tropo-accent);
+  box-shadow: 0 0 0 0.2rem var(--tropo-accent-subtle);
+}
+
 /* Transparent Buttons for Options Menu & Search Close */
 .options-menu-dropdown .dropdown-toggle,
 .options-menu-dropdown .dropdown-toggle.btn-secondary,

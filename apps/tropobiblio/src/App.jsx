@@ -91,6 +91,7 @@ const App = () => {
         plugin={plugin}
         appName={Settings.appName}
         shelfConfig={Settings.ledsShelfConfig}
+        setLeds={Settings.setLeds}
         showFormats={false}
       />
       <ShelfSimulator
@@ -122,7 +123,7 @@ const App = () => {
         )}
         renderHeaderDetails={(item) => <HeaderDetails item={item} />}
       />
-      <InfoBar plugin={plugin} />
+      <InfoBar plugin={plugin} setLeds={Settings.setLeds} />
       <PwaReloadPrompt
         message={t("Update available! The app will be reloaded.")}
         buttonReload={t("Reload")}

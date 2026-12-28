@@ -28,6 +28,34 @@ const safeStorage = {
   },
 }
 
+const LEDS_MUTED_KEY = buildCacheKey("leds-muted")
+
+// Read tab-scoped LED mute state from sessionStorage safely
+const readSessionLedsMuted = () => {
+  try {
+    return (
+      typeof window !== "undefined" &&
+      window.sessionStorage?.getItem(LEDS_MUTED_KEY) === "1"
+    )
+  } catch {
+    return false
+  }
+}
+
+// Persist tab-scoped LED mute state in sessionStorage safely
+const writeSessionLedsMuted = (muted) => {
+  try {
+    if (typeof window === "undefined" || !window.sessionStorage) return
+    if (muted) {
+      window.sessionStorage.setItem(LEDS_MUTED_KEY, "1")
+    } else {
+      window.sessionStorage.removeItem(LEDS_MUTED_KEY)
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+}
+
 // Generic App UI Store
 export const useAppStore = create((set) => ({
   isOnline: typeof navigator === "undefined" || navigator.onLine !== false,
@@ -39,6 +67,7 @@ export const useAppStore = create((set) => ({
   showAbout: false,
   activeWorkId: null,
   ledCommands: [],
+  ledsMuted: readSessionLedsMuted(),
   showShelfSimulator: false,
   showShelfModal: false,
 
@@ -51,6 +80,11 @@ export const useAppStore = create((set) => ({
   setShowAbout: (showAbout) => set({ showAbout }),
   setActiveWorkId: (activeWorkId) => set({ activeWorkId }),
   setLedCommands: (ledCommands) => set({ ledCommands }),
+  setLedsMuted: (ledsMuted) => {
+    const muted = Boolean(ledsMuted)
+    writeSessionLedsMuted(muted)
+    set({ ledsMuted: muted })
+  },
   setShowShelfSimulator: (showShelfSimulator) => set({ showShelfSimulator }),
   setShowShelfModal: (showShelfModal) => set({ showShelfModal }),
 }))

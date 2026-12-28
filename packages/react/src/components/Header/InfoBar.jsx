@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faChevronDown,
   faChevronUp,
+  faLightbulb,
   faTimes,
   faSearch,
   faRotateLeft,
@@ -59,10 +60,12 @@ const DENSITY_OPTIONS = [
   { id: "large", count: 1 },
 ]
 
-export const InfoBar = ({ plugin }) => {
+export const InfoBar = ({ plugin, setLeds = false }) => {
   const loading = useAppStore((s) => s.loading)
   const displayCount = useAppStore((s) => s.displayCount)
   const isOnline = useAppStore((s) => s.isOnline)
+  const ledsMuted = useAppStore((s) => s.ledsMuted)
+  const setLedsMuted = useAppStore((s) => s.setLedsMuted)
   const searchStr = useAppStore((s) => s.searchStr)
   const setSearchStr = useAppStore((s) => s.setSearchStr)
   const sort = useCollectionStore((s) => s.sort)
@@ -180,6 +183,21 @@ export const InfoBar = ({ plugin }) => {
   return (
     <div className={`InfoBar${noResult ? " noresult" : ""}`}>
       {!isOnline && <span className="offline-badge">{t("Offline mode")}</span>}
+      {setLeds && ledsMuted && (
+        <button
+          type="button"
+          className="leds-paused-badge"
+          onClick={() => setLedsMuted(false)}
+          title={t("Resume physical LEDs")}
+          aria-label={t("Resume physical LEDs")}
+        >
+          <FontAwesomeIcon
+            icon={faLightbulb}
+            className="leds-paused-badge-icon"
+          />
+          <span>{t("LEDs paused")}</span>
+        </button>
+      )}
 
       <span className="infobar-summary">
         {syncFailed ? (
