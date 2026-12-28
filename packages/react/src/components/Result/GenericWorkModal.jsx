@@ -96,6 +96,7 @@ const WorkModalContent = ({
   placeholder,
   currency,
   shelfConfig,
+  onRefreshLeds,
   renderHeaderDetails,
   renderExtraRows,
   isFullscreen,
@@ -104,6 +105,7 @@ const WorkModalContent = ({
 }) => {
   const terminology = getPluginTerminology(plugin)
   const canResetRating = plugin?.canResetRating ? plugin.canResetRating() : true
+  const isOnline = useAppStore((s) => s.isOnline)
   const setShowShelfModal = useAppStore((s) => s.setShowShelfModal)
   const setItems = useCollectionStore((s) => s.setItems)
   const setCategories = useCollectionStore((s) => s.setCategories)
@@ -515,6 +517,21 @@ const WorkModalContent = ({
     savedPlaceNum &&
     savedPlaceNum <= shelfConfig.shelves * shelfConfig.ledsPerShelf,
   )
+  const canLocateHardware = Boolean(onRefreshLeds && isOnline && savedPlaceNum)
+  const canLocate = canLocateOnShelf || canLocateHardware
+  const locateLabel = canLocateOnShelf
+    ? canLocateHardware
+      ? t("Locate on shelves")
+      : t("Locate on virtual shelves")
+    : t("Locate with LED")
+  const onLocate = () => {
+    if (canLocateHardware) {
+      onRefreshLeds()
+    }
+    if (canLocateOnShelf) {
+      setShowShelfModal(true)
+    }
+  }
 
   const providerUrl =
     release?.externalUrl ||
@@ -681,13 +698,13 @@ const WorkModalContent = ({
                       data-field="place"
                       onChange={onChange}
                     />
-                    {canLocateOnShelf && (
+                    {canLocate && (
                       <Button
                         variant="secondary"
                         className="place-locate-btn"
-                        onClick={() => setShowShelfModal(true)}
-                        title={t("Locate on virtual shelves")}
-                        aria-label={t("Locate on virtual shelves")}
+                        onClick={onLocate}
+                        title={locateLabel}
+                        aria-label={locateLabel}
                       >
                         <FontAwesomeIcon icon={faLightbulb} />
                       </Button>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo } from "react"
+import React, { useEffect, useRef, useMemo, useState } from "react"
 import {
   useCollectionStore,
   normalize,
@@ -89,6 +89,7 @@ export const Result = ({
   const sort = useCollectionStore((s) => s.sort)
   const gridDensity = useCollectionStore((s) => s.gridDensity)
   const turnOffLeds = useRef(false)
+  const [ledRefreshCount, setLedRefreshCount] = useState(0)
   const winWidth = useWindowWidth(0)
   const ledsEnabled = setLeds || Boolean(shelfConfig)
 
@@ -380,6 +381,7 @@ export const Result = ({
     setLedCommands,
     activeInstanceId,
     releases,
+    ledRefreshCount,
   ])
 
   // Interpolate target card width between narrow and wide viewports
@@ -431,6 +433,9 @@ export const Result = ({
           placeholder={placeholder}
           currency={currency}
           shelfConfig={shelfConfig}
+          onRefreshLeds={
+            setLeds ? () => setLedRefreshCount((c) => c + 1) : null
+          }
           renderHeaderDetails={renderHeaderDetails}
           renderExtraRows={renderExtraRows}
           renderExtraTabs={renderExtraTabs}
