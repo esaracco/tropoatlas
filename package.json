@@ -38,9 +38,14 @@
     "eslint": "^9.20.0",
     "eslint-plugin-react": "^7.37.5",
     "husky": "^9.1.7",
-    "jsdom": "^24.1.3",
+    "jsdom": "^31.3.0",
     "prettier": "^3.9.6",
-    "vitest": "^3.2.6"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.17"
+    }
   },
   "allowScripts": {
     "esbuild": true

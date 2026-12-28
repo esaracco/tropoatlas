@@ -7,14 +7,7 @@ const execArgv = nodeMajor >= 25 ? ['--no-webstorage'] : [];
 
 export default defineConfig({
   test: {
-    poolOptions: {
-      threads: {
-        execArgv,
-      },
-      forks: {
-        execArgv,
-      },
-    },
+    execArgv,
     projects: [
       'apps/*',
       'packages/*',
