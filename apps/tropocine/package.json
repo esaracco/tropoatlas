@@ -1,7 +1,7 @@
 {
   "name": "tropocine",
   "description": "TropoCine is a universal film collection manager",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "homepage": "https://cine.tropoatlas.fr",
   "type": "module",
   "scripts": {
