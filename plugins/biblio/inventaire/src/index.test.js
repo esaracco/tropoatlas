@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import {
   InventairePlugin,
@@ -352,6 +353,75 @@ describe("InventairePlugin - item details sanitization", () => {
   })
 })
 
+describe("InventairePlugin - BnF multi-record summary lookup", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("should scan up to 5 BnF records and pick the first one with field 330", async () => {
+    const plugin = new InventairePlugin()
+    const summaryText =
+      "Un essai détaillé explorant les coulisses de la création mathématique et son apprentissage."
+    const bnfXml = `<?xml version="1.0" encoding="UTF-8"?>
+<srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/" xmlns:mxc="info:lc/xmlns/marcxchange-v2">
+  <srw:numberOfRecords>2</srw:numberOfRecords>
+  <srw:records>
+    <srw:record>
+      <srw:recordData>
+        <mxc:record id="ark:/12148/cb40000001a">
+          <mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb40000001a</mxc:controlfield>
+          <mxc:datafield tag="200"><mxc:subfield code="a">Première édition sans résumé</mxc:subfield></mxc:datafield>
+        </mxc:record>
+      </srw:recordData>
+    </srw:record>
+    <srw:record>
+      <srw:recordData>
+        <mxc:record id="ark:/12148/cb44496975d">
+          <mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb44496975d</mxc:controlfield>
+          <mxc:datafield tag="200"><mxc:subfield code="a">De l'autre côté du tableau noir</mxc:subfield></mxc:datafield>
+          <mxc:datafield tag="330"><mxc:subfield code="a">${summaryText}</mxc:subfield></mxc:datafield>
+        </mxc:record>
+      </srw:recordData>
+    </srw:record>
+  </srw:records>
+</srw:searchRetrieveResponse>`
+
+    const fetchedUrls = []
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = String(url)
+      fetchedUrls.push(urlStr)
+      if (urlStr.includes("/api/bnf/api/SRU")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: () => Promise.resolve(bnfXml),
+        })
+      }
+      return Promise.resolve({
+        ok: false,
+        status: 404,
+        json: () => Promise.resolve({}),
+      })
+    })
+
+    const result = await plugin.getItemDetails({
+      id: "1",
+      title: "De l'autre côté du tableau noir",
+      creator: "Hugo Duminil-Copin",
+      creators: ["Hugo Duminil-Copin"],
+      cover: "/api/inventaire-image/img/entities/300x300/abc",
+      wikipediaChecked: true,
+    })
+
+    expect(result.description).toBe(summaryText)
+    expect(result.bnfUrl).toBe(
+      "https://catalogue.bnf.fr/ark:/12148/cb44496975d",
+    )
+    expect(result.bnfTitle).toBe("De l'autre côté du tableau noir")
+    expect(fetchedUrls.some((u) => u.includes("maximumRecords=5"))).toBe(true)
+  })
+})
+
 describe("InventairePlugin - differential synchronization", () => {
   let plugin
 
@@ -564,6 +634,13 @@ describe("InventairePlugin - custom tags and price sanitization", () => {
 })
 
 describe("InventairePlugin - updateItem", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.clear()
+    }
+  })
+
   it("should merge changes with fresh remote notes on PUT payload", async () => {
     const plugin = new InventairePlugin({
       user: "testuser",

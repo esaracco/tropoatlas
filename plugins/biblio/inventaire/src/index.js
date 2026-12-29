@@ -1345,7 +1345,7 @@ export class InventairePlugin extends BasePlugin {
 
     for (const query of queries) {
       try {
-        const url = `${this.bnfApiBase}/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcxchange&maximumRecords=1&query=${encodeURIComponent(query)}`
+        const url = `${this.bnfApiBase}/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcxchange&maximumRecords=5&query=${encodeURIComponent(query)}`
         const res = await this.#throttledBnfFetch(url, signal)
         if (!res.ok) {
           if (isServerAccessErrorStatus(res.status)) {
@@ -1366,62 +1366,74 @@ export class InventairePlugin extends BasePlugin {
         const count = parseInt(numRecordsEl?.textContent || "0", 10)
         if (count === 0) continue
 
-        // Extract Ark identifier or permalink URL
-        let bnfUrl = null
-        const controlFields = xmlDoc.getElementsByTagNameNS("*", "controlfield")
-        for (const cf of controlFields) {
-          if (cf.getAttribute("tag") === "003") {
-            const rawId = cf.textContent?.trim()
-            if (rawId) {
-              bnfUrl = rawId.startsWith("http:")
-                ? rawId.replace(/^http:/, "https:")
-                : rawId
-            }
-            break
-          }
-        }
-        if (!bnfUrl) {
-          const recordEl = xmlDoc.getElementsByTagNameNS("*", "record")[0]
-          const recordId = recordEl?.getAttribute("id")
-          if (recordId) {
-            bnfUrl = `https://catalogue.bnf.fr/${recordId}`
-          }
-        }
+        // Inspect each returned record until one provides a valid 330 summary
+        const recordDataEls = Array.from(
+          xmlDoc.getElementsByTagNameNS("*", "recordData"),
+        )
+        const recordNodes = recordDataEls.length > 0 ? recordDataEls : [xmlDoc]
 
-        // Extract title for reference
-        let recordTitle = null
-        const dataFields = xmlDoc.getElementsByTagNameNS("*", "datafield")
-        for (const df of dataFields) {
-          if (df.getAttribute("tag") === "200") {
-            const subfields = df.getElementsByTagNameNS("*", "subfield")
-            for (const sf of subfields) {
-              if (sf.getAttribute("code") === "a") {
-                recordTitle = cleanText(sf.textContent) || null
-                break
-              }
-            }
-            break
-          }
-        }
+        for (const recordNode of recordNodes) {
+          const dataFields = recordNode.getElementsByTagNameNS("*", "datafield")
 
-        // Extract description from UNIMARC field 330 (résumé ou extrait)
-        const summaryParts = []
-        for (const df of dataFields) {
-          if (df.getAttribute("tag") === "330") {
-            const subfields = df.getElementsByTagNameNS("*", "subfield")
-            for (const sf of subfields) {
-              if (sf.getAttribute("code") === "a") {
-                const text = cleanText(sf.textContent)
-                if (text) {
-                  summaryParts.push(text)
+          // Extract description from UNIMARC field 330 (résumé ou extrait)
+          const summaryParts = []
+          for (const df of dataFields) {
+            if (df.getAttribute("tag") === "330") {
+              const subfields = df.getElementsByTagNameNS("*", "subfield")
+              for (const sf of subfields) {
+                if (sf.getAttribute("code") === "a") {
+                  const text = cleanText(sf.textContent)
+                  if (text) {
+                    summaryParts.push(text)
+                  }
                 }
               }
             }
           }
-        }
 
-        const summary = summaryParts.join("\n\n").trim()
-        if (summary && summary.length >= 50) {
+          const summary = summaryParts.join("\n\n").trim()
+          if (!summary || summary.length < 50) continue
+
+          // Extract Ark identifier or permalink URL
+          let bnfUrl = null
+          const controlFields = recordNode.getElementsByTagNameNS(
+            "*",
+            "controlfield",
+          )
+          for (const cf of controlFields) {
+            if (cf.getAttribute("tag") === "003") {
+              const rawId = cf.textContent?.trim()
+              if (rawId) {
+                bnfUrl = rawId.startsWith("http:")
+                  ? rawId.replace(/^http:/, "https:")
+                  : rawId
+              }
+              break
+            }
+          }
+          if (!bnfUrl) {
+            const recordEl = recordNode.getElementsByTagNameNS("*", "record")[0]
+            const recordId = recordEl?.getAttribute("id")
+            if (recordId) {
+              bnfUrl = `https://catalogue.bnf.fr/${recordId}`
+            }
+          }
+
+          // Extract title for reference
+          let recordTitle = null
+          for (const df of dataFields) {
+            if (df.getAttribute("tag") === "200") {
+              const subfields = df.getElementsByTagNameNS("*", "subfield")
+              for (const sf of subfields) {
+                if (sf.getAttribute("code") === "a") {
+                  recordTitle = cleanText(sf.textContent) || null
+                  break
+                }
+              }
+              break
+            }
+          }
+
           return {
             extract: summary,
             url: bnfUrl,
