@@ -83,6 +83,7 @@
   font-size: 0.7em;
   font-weight: 600;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
   pointer-events: none;
   z-index: 2;
 }

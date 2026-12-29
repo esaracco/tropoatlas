@@ -1,11 +1,15 @@
 import React from "react"
+import { useTranslation } from "react-i18next"
+import { formatMediaLabel } from "./utils/format"
 
-// Render format and country secondary details for audio releases
+// Render format (with quantity) and country details for audio releases
 export const HeaderDetails = ({ item }) => {
-  if (!item?.format && !item?.country) return null
+  const { t } = useTranslation()
+  const formatLabel = formatMediaLabel(item, t)
+  if (!formatLabel && !item?.country) return null
   return (
     <div>
-      <em>{[item.format, item.country].filter(Boolean).join(", ")}</em>
+      <em>{[formatLabel, item.country].filter(Boolean).join(", ")}</em>
     </div>
   )
 }

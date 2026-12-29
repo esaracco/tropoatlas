@@ -33,6 +33,12 @@ t("artist, album...")
 t("New style...")
 t("View release on {{provider}}")
 
+// Parse positive integer quantity from a Discogs format entry
+const parseFormatQty = (formatEntry) => {
+  const parsed = parseInt(formatEntry?.qty, 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+}
+
 export const getArtistName = ({ name, anv } = {}) => {
   if (!name) return anv || ""
   if (!anv) return name
@@ -258,7 +264,9 @@ export class DiscogsPlugin extends BasePlugin {
 
       for (const release of r.releases) {
         const info = release.basic_information
-        const format = info.formats?.[0]?.name || ""
+        const primaryFormat = info.formats?.[0]
+        const format = primaryFormat?.name || ""
+        const formatQty = parseFormatQty(primaryFormat)
 
         if (!_formats || _formats.has(format.toLowerCase())) {
           const instanceId = release.instance_id
@@ -307,6 +315,7 @@ export class DiscogsPlugin extends BasePlugin {
           releases[release.instance_id] = {
             ...(existing || {}),
             format,
+            formatQty,
             searchIndex,
             id: release.instance_id,
             folderid: release.folder_id,
@@ -437,8 +446,14 @@ export class DiscogsPlugin extends BasePlugin {
         ? Math.round(communityAvg * 100) / 100
         : undefined
 
+    const primaryFormat = release.formats?.[0]
+    const formatQty = primaryFormat
+      ? parseFormatQty(primaryFormat)
+      : item.formatQty
+
     return {
       ...item,
+      ...(formatQty !== undefined && { formatQty }),
       cover,
       year,
       country: release.country,

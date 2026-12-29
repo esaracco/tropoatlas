@@ -373,3 +373,142 @@ describe("DiscogsPlugin - custom fields and price sanitization", () => {
     expect(plugin.getItemExternalUrl(null)).toBeNull()
   })
 })
+
+describe("DiscogsPlugin - format quantity extraction", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("should extract formatQty from primary format entry in getCollection", async () => {
+    const plugin = new DiscogsPlugin({ user: "testuser" })
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = String(url)
+      if (urlStr.includes("users/testuser/collection/fields")) {
+        return Promise.resolve({
+          ok: true,
+          headers: new Headers(),
+          text: () => Promise.resolve(JSON.stringify({ fields: [] })),
+        })
+      }
+      if (urlStr.includes("per_page=1")) {
+        return Promise.resolve({
+          ok: true,
+          headers: new Headers(),
+          text: () =>
+            Promise.resolve(JSON.stringify({ pagination: { items: 4 } })),
+        })
+      }
+      if (urlStr.includes("page=1")) {
+        return Promise.resolve({
+          ok: true,
+          headers: new Headers(),
+          text: () =>
+            Promise.resolve(
+              JSON.stringify({
+                releases: [
+                  {
+                    instance_id: 301,
+                    folder_id: 0,
+                    rating: 0,
+                    date_added: "2026-01-01",
+                    basic_information: {
+                      id: 1,
+                      title: "Single LP",
+                      formats: [{ name: "Vinyl", qty: "1" }],
+                      artists: [{ name: "Artist A" }],
+                    },
+                  },
+                  {
+                    instance_id: 302,
+                    folder_id: 0,
+                    rating: 0,
+                    date_added: "2026-01-02",
+                    basic_information: {
+                      id: 2,
+                      title: "Double LP",
+                      formats: [{ name: "Vinyl", qty: "2" }],
+                      artists: [{ name: "Artist B" }],
+                    },
+                  },
+                  {
+                    instance_id: 303,
+                    folder_id: 0,
+                    rating: 0,
+                    date_added: "2026-01-03",
+                    basic_information: {
+                      id: 3,
+                      title: "Triple CD",
+                      formats: [{ name: "CD", qty: "3" }],
+                      artists: [{ name: "Artist C" }],
+                    },
+                  },
+                  {
+                    instance_id: 304,
+                    folder_id: 0,
+                    rating: 0,
+                    date_added: "2026-01-04",
+                    basic_information: {
+                      id: 4,
+                      title: "Invalid Qty",
+                      formats: [{ name: "Vinyl", qty: "0" }],
+                      artists: [{ name: "Artist D" }],
+                    },
+                  },
+                ],
+              }),
+            ),
+        })
+      }
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers(),
+        text: () => Promise.resolve(JSON.stringify({})),
+      })
+    })
+
+    const collection = await plugin.getCollection()
+    expect(collection[301].format).toBe("Vinyl")
+    expect(collection[301].formatQty).toBe(1)
+    expect(collection[302].format).toBe("Vinyl")
+    expect(collection[302].formatQty).toBe(2)
+    expect(collection[303].format).toBe("CD")
+    expect(collection[303].formatQty).toBe(3)
+    expect(collection[304].format).toBe("Vinyl")
+    expect(collection[304].formatQty).toBe(1)
+  })
+
+  it("should refresh formatQty from release formats in getItemDetails", async () => {
+    const plugin = new DiscogsPlugin({ user: "testuser" })
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      if (String(url).includes("releases/600")) {
+        return Promise.resolve({
+          ok: true,
+          headers: new Headers(),
+          text: () =>
+            Promise.resolve(
+              JSON.stringify({
+                id: 600,
+                country: "FR",
+                formats: [{ name: "Vinyl", qty: "2" }],
+                tracklist: [],
+              }),
+            ),
+        })
+      }
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers(),
+        text: () => Promise.resolve(JSON.stringify({})),
+      })
+    })
+
+    const details = await plugin.getItemDetails({
+      id: 1,
+      releaseid: 600,
+      title: "Double Album",
+    })
+    expect(details.formatQty).toBe(2)
+  })
+})

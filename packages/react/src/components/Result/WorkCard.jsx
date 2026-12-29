@@ -55,6 +55,7 @@ export const WorkCard = ({
   year,
   title,
   format,
+  formatBadge,
   plugin,
   placeholder,
 }) => {
@@ -143,6 +144,12 @@ export const WorkCard = ({
     ? plugin.getCoverAspectRatio()
     : 1.0
   const coverHeight = Math.round(cardWidth * coverAspectRatio)
+  const badgeLabel =
+    formatBadge !== undefined
+      ? formatBadge
+      : plugin.getProviderInfo().multipleFormats && format
+        ? format
+        : null
 
   // RENDER
   return (
@@ -173,9 +180,7 @@ export const WorkCard = ({
           width={cardWidth}
         />
       </div>
-      {plugin.getProviderInfo().multipleFormats && format && (
-        <div className="format-badge">{format}</div>
-      )}
+      {badgeLabel && <div className="format-badge">{badgeLabel}</div>}
       <div className="creator" style={{ width: cardWidth }}>
         <div className="text-truncate work-title" title={title}>
           {title}

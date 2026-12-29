@@ -64,6 +64,7 @@ export const Result = ({
   renderExtraTabs,
   renderHeaderDetails,
   renderExtraRows,
+  getFormatBadge,
 }) => {
   const { t } = useTranslation()
   const isOnline = useAppStore((s) => s.isOnline)
@@ -535,6 +536,9 @@ export const Result = ({
                       year={item.year}
                       title={item.title}
                       format={item.format}
+                      formatBadge={
+                        getFormatBadge ? getFormatBadge(item) : undefined
+                      }
                     />
                   </div>
                 )

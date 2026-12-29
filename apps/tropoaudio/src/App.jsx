@@ -21,6 +21,7 @@ import { useAppStore, initCollectionStorage } from "@tropo/core"
 import { toast } from "react-toastify"
 import { plugin, validateProviderSettings } from "./provider"
 import { STORAGE_SCHEMA_VERSION } from "./utils/storage"
+import { formatCardBadge } from "./utils/format"
 import { ledsClient } from "./utils/leds"
 
 import "react-toastify/dist/ReactToastify.css"
@@ -36,6 +37,7 @@ const ToastTransition = cssTransition({
 const App = () => {
   const { t } = useTranslation()
   const setLoading = useAppStore((s) => s.setLoading)
+  const multipleFormats = plugin.getProviderInfo().multipleFormats
 
   useNetworkStatus()
 
@@ -89,7 +91,7 @@ const App = () => {
         appName={Settings.appName}
         shelfConfig={Settings.ledsShelfConfig}
         setLeds={Settings.setLeds}
-        showFormats={plugin.getProviderInfo().multipleFormats}
+        showFormats={multipleFormats}
       />
       <ShelfSimulator
         plugin={plugin}
@@ -119,6 +121,7 @@ const App = () => {
           <ExtraTabs instanceId={instanceId} detailsState={detailsState} />
         )}
         renderHeaderDetails={(item) => <HeaderDetails item={item} />}
+        getFormatBadge={(item) => formatCardBadge(item, multipleFormats, t)}
       />
       <InfoBar plugin={plugin} setLeds={Settings.setLeds} />
       <PwaReloadPrompt

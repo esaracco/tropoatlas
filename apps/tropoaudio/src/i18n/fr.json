@@ -17,5 +17,11 @@
   "LEDs are enabled but your data provider is not configured to support the physical location field (place).": "Les LEDs sont activées mais votre fournisseur de données n'est pas configuré pour supporter le champ d'emplacement physique (place).",
   "View release on {{provider}}": "Consulter la fiche sur {{provider}}",
   "No tracks available.": "Aucune piste disponible.",
-  "Discogs rating": "Note Discogs"
+  "Discogs rating": "Note Discogs",
+  "Vinyl": "Vinyle",
+  "Vinyls": "Vinyles",
+  "CD": "CD",
+  "CDs": "CDs",
+  "Cassette": "Cassette",
+  "Cassettes": "Cassettes"
 }
