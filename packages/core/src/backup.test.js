@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import JSZip from "jszip"
 import {
   estimateExportBackupDuration,
@@ -73,8 +73,6 @@ describe("backup.js - Duration Estimation & Formatting", () => {
 
 describe("backup.js - ZIP Export", () => {
   beforeEach(() => {
-    vi.restoreAllMocks()
-
     // Mock storage methods
     const memoryStore = {
       items: {
@@ -103,6 +101,10 @@ describe("backup.js - ZIP Export", () => {
     global.URL.createObjectURL = vi.fn(() => "blob:mock-url")
     global.URL.revokeObjectURL = vi.fn()
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it("should throw error if collection is empty", async () => {
@@ -228,6 +230,7 @@ describe("backup.js - ZIP Export", () => {
   })
 
   it("should trip circuit breaker after 3 consecutive network errors and save progress", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
     const memoryStore = {
       items: {
         1: { id: "1", title: "Item 1" },
@@ -272,6 +275,7 @@ describe("backup.js - ZIP Export", () => {
 
     // Stopped after item 1 succeeded + items 2, 3, 4 failed (item 5 skipped)
     expect(getItemDetails).toHaveBeenCalledTimes(4)
+    expect(warnSpy).toHaveBeenCalledTimes(3)
     expect(setLargeSpy).toHaveBeenCalled()
     expect(memoryStore.items["1"].hasDetails).toBe(true)
   })
