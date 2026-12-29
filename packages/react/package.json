@@ -1,6 +1,6 @@
 {
   "name": "@tropo/react",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "description": "TropoAtlas generic React UI components",
   "main": "src/index.js",
   "type": "module",
