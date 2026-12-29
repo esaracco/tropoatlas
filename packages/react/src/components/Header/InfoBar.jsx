@@ -60,6 +60,10 @@ const DENSITY_OPTIONS = [
   { id: "large", count: 1 },
 ]
 
+// Return a locale-sorted copy of filter values without mutating store state
+const sortLabels = (values) =>
+  [...(values || [])].sort((a, b) => a.localeCompare(b))
+
 export const InfoBar = ({ plugin, setLeds = false }) => {
   const loading = useAppStore((s) => s.loading)
   const displayCount = useAppStore((s) => s.displayCount)
@@ -130,7 +134,7 @@ export const InfoBar = ({ plugin, setLeds = false }) => {
           },
         ]
       : []),
-    ...(selected.categories || []).map((cat) => ({
+    ...sortLabels(selected.categories).map((cat) => ({
       key: `cat-${cat}`,
       label: cat,
       onRemove: () =>
@@ -139,7 +143,7 @@ export const InfoBar = ({ plugin, setLeds = false }) => {
           selected.categories.filter((c) => c !== cat),
         ),
     })),
-    ...(selected.creators || []).map((cr) => ({
+    ...sortLabels(selected.creators).map((cr) => ({
       key: `creator-${cr}`,
       label: cr,
       onRemove: () =>
@@ -148,7 +152,7 @@ export const InfoBar = ({ plugin, setLeds = false }) => {
           selected.creators.filter((c) => c !== cr),
         ),
     })),
-    ...(selected.formats || []).map((fmt) => ({
+    ...sortLabels(selected.formats).map((fmt) => ({
       key: `format-${fmt}`,
       label: fmt,
       onRemove: () =>
