@@ -120,14 +120,10 @@
             <a href="#features" class="nav-link" id="nav-features">Features</a>
           </li>
           <li>
-            <a href="#screenshots" class="nav-link" id="nav-screenshots"
-              >Gallery</a
-            >
+            <a href="#gallery" class="nav-link" id="nav-gallery">Interface</a>
           </li>
           <li>
-            <a href="#hardware" class="nav-link" id="nav-hardware"
-              >LEDs Setup</a
-            >
+            <a href="#leds" class="nav-link" id="nav-leds">LED Locator</a>
           </li>
           <li>
             <a href="#architecture" class="nav-link" id="nav-architecture"
@@ -135,7 +131,9 @@
             >
           </li>
           <li>
-            <a href="#quickstart" class="nav-link" id="nav-quickstart">Start</a>
+            <a href="#quickstart" class="nav-link" id="nav-quickstart"
+              >Installation</a
+            >
           </li>
         </ul>
 
@@ -264,7 +262,7 @@
               <h3 class="feature-title">Custom Metadata</h3>
               <p class="feature-desc">
                 Enrich album entries with custom fields: exact shelf position,
-                purchase price and simplified styles.
+                purchase price, personal rating, and simplified styles.
               </p>
             </article>
 
@@ -286,11 +284,11 @@
               </p>
             </article>
 
-            <article class="feature-card" id="card-monorepo">
-              <h3 class="feature-title">Decoupled Architecture</h3>
+            <article class="feature-card" id="card-personalization">
+              <h3 class="feature-title">Tailored Interface</h3>
               <p class="feature-desc">
-                A clean NPM workspace monorepo separating UI components, state
-                management, cache, hardware drivers, and data plugins.
+                Choose from 6 visual themes, switch between English and French,
+                and adjust cover grid density to match your screen.
               </p>
             </article>
 
@@ -796,12 +794,15 @@
             <div class="arch-card">
               <span class="arch-tag">packages/react</span>
               <h3>@tropo/react</h3>
-              <p>Reusable UI components.</p>
+              <p>
+                Reusable UI design system, theme engines, modals, and navigation
+                components.
+              </p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">packages/leds</span>
               <h3>@tropo/leds</h3>
-              <p>HTTP client for LED strip hardware communication.</p>
+              <p>LED controller client and virtual shelf simulator engine.</p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">plugins/audio/discogs</span>

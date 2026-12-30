@@ -9,10 +9,11 @@ Once flashed, the board connects to your Wi-Fi network and exposes a simple HTTP
 ## Features
 
 - ESP32-S3 Mini compatible
-- HTTP REST API
-- Control one or more LEDs
-- RGB color support
-- Optional incremental updates without resetting previous LEDs
+- HTTP REST API (`POST /leds`, `GET /ping`)
+- Multi-strip support with configurable orientation (`LED_STRIP_REVERSED`)
+- RGB color, brightness scaling, blinking animation, and incremental layer updates (`noreset`)
+- Built-in safety watchdogs: automatic LED shutoff on inactivity (5 min) or missed client heartbeat (15 s), Wi-Fi reconnection watchdog, and FastLED power limiting
+- Rainbow comet animation on Wi-Fi connection
 - Designed for TropoAtlas, but can be used independently
 
 ---
@@ -83,6 +84,10 @@ Before uploading the firmware, configure the hardware macros and Wi-Fi credentia
 // Set to true if strips are connected on the right (right-to-left)
 #define LED_STRIP_REVERSED false
 
+// Power limit (keeps 2A headroom on a 5V 10A PSU)
+#define LED_MAX_VOLTS 5
+#define LED_MAX_MILLIAMPS 8000
+
 #define WIFI_SSID "********"
 #define WIFI_PASSWORD "********"
 ```
@@ -132,6 +137,14 @@ To clear all LEDs, send an empty array:
 ```
 data=[]
 ```
+
+## Heartbeat / Keep-Alive
+
+```
+GET /ping
+```
+
+Resets the 15-second client heartbeat watchdog and returns `{"status":"ok"}`. While LEDs are illuminated, TropoAtlas clients periodically call `/ping` so LEDs turn off automatically if the browser tab is closed or disconnected.
 
 ---
 

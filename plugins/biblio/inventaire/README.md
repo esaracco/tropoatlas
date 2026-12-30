@@ -4,8 +4,8 @@ This plugin integrates **Inventaire.io** with **TropoBiblio**, enabling collecti
 
 ## Features
 
-- **Collection Synchronization**: Imports books and comics from personal Inventaire.io user accounts.
-- **Private Notes Custom Metadata**: Extracts physical shelf locations (`#place`), purchase prices (`#price`), ratings (`#rating`), and genres (`#categories`) directly from user private notes.
+- **Collection Synchronization**: Imports books and comics from personal Inventaire.io user accounts with localized metadata (EN/FR).
+- **Private Notes Custom Metadata**: Reads and writes shelf locations (`place:`), purchase prices (`price:`), ratings (`rating:`), and genres (`categories:`) directly in user private notes (common multilingual aliases such as `genre:` or `prix:` are also recognized).
 - **Multi-Source Enrichment**: Automatically enriches books with synopses and metadata from Wikipedia, BnF (Bibliothèque nationale de France), Open Library, and Wikidata.
 - **Image Proxying**: Routes cover artwork through `/api/inventaire-image/` to prevent CORS issues, support offline PWA caching, and enable instant client-side ZIP exports.
 - **Rate-Limiting Protection**: Safe paced queries with automatic backoff (60 requests/minute for Inventaire, 1 request/second for BnF and Open Library).

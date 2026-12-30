@@ -217,7 +217,7 @@
                 </div>
                 <div class="mockup-body">
                   <a
-                    href="https://www.tropoatlas.fr/audio"
+                    href="https://www.tropoatlas.fr/audio/index-fr.html"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="mockup-img-link"
@@ -236,7 +236,7 @@
                 </div>
               </div>
               <a
-                href="https://www.tropoatlas.fr/audio"
+                href="https://www.tropoatlas.fr/audio/index-fr.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="showcase-link showcase-link-audio"
@@ -261,7 +261,7 @@
                 </div>
                 <div class="mockup-body">
                   <a
-                    href="https://www.tropoatlas.fr/cine"
+                    href="https://www.tropoatlas.fr/cine/index-fr.html"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="mockup-img-link"
@@ -280,7 +280,7 @@
                 </div>
               </div>
               <a
-                href="https://www.tropoatlas.fr/cine"
+                href="https://www.tropoatlas.fr/cine/index-fr.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="showcase-link showcase-link-cine"
@@ -305,7 +305,7 @@
                 </div>
                 <div class="mockup-body">
                   <a
-                    href="https://www.tropoatlas.fr/biblio"
+                    href="https://www.tropoatlas.fr/biblio/index-fr.html"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="mockup-img-link"
@@ -324,7 +324,7 @@
                 </div>
               </div>
               <a
-                href="https://www.tropoatlas.fr/biblio"
+                href="https://www.tropoatlas.fr/biblio/index-fr.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="showcase-link showcase-link-biblio"
@@ -385,7 +385,7 @@
 
               <div class="app-preview-box">
                 <a
-                  href="https://www.tropoatlas.fr/audio"
+                  href="https://www.tropoatlas.fr/audio/index-fr.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="mockup-img-link"
@@ -424,7 +424,7 @@
 
               <div class="app-card-actions">
                 <a
-                  href="https://www.tropoatlas.fr/audio"
+                  href="https://www.tropoatlas.fr/audio/index-fr.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="btn btn-audio"
@@ -469,7 +469,7 @@
 
               <div class="app-preview-box">
                 <a
-                  href="https://www.tropoatlas.fr/cine"
+                  href="https://www.tropoatlas.fr/cine/index-fr.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="mockup-img-link"
@@ -508,7 +508,7 @@
 
               <div class="app-card-actions">
                 <a
-                  href="https://www.tropoatlas.fr/cine"
+                  href="https://www.tropoatlas.fr/cine/index-fr.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="btn btn-cine"
@@ -553,7 +553,7 @@
 
               <div class="app-preview-box">
                 <a
-                  href="https://www.tropoatlas.fr/biblio"
+                  href="https://www.tropoatlas.fr/biblio/index-fr.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="mockup-img-link"
@@ -592,7 +592,7 @@
 
               <div class="app-card-actions">
                 <a
-                  href="https://www.tropoatlas.fr/biblio"
+                  href="https://www.tropoatlas.fr/biblio/index-fr.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="btn btn-biblio"
@@ -825,12 +825,12 @@
             <pre class="tree-content"><code>tropoatlas/
 ├── <span class="tree-highlight">apps/</span>
 │   ├── <span class="tree-highlight">tropoaudio/</span>          <span class="tree-comment"># Gestionnaire de musique (Discogs, repérage LED)</span>
-│   ├── <span class="tree-highlight">tropocine/</span>           <span class="tree-comment"># Gestionnaire de films (TMDB, casting & réalisateurs, repérage LED)</span>
+│   ├── <span class="tree-highlight">tropocine/</span>           <span class="tree-comment"># Gestionnaire de films (TMDB, repérage LED)</span>
 │   └── <span class="tree-highlight">tropobiblio/</span>         <span class="tree-comment"># Gestionnaire de livres (Inventaire.io, repérage LED)</span>
 ├── <span class="tree-highlight">packages/</span>
 │   ├── <span class="tree-highlight">core/</span>                <span class="tree-comment"># Abstraction stockage, store Zustand, export/sauvegarde</span>
 │   ├── <span class="tree-highlight">react/</span>               <span class="tree-comment"># Modales partagées, design tokens, composants UI</span>
-│   └── <span class="tree-highlight">leds/</span>                <span class="tree-comment"># Client HTTP autonome pour bandeaux LED adressables</span>
+│   └── <span class="tree-highlight">leds/</span>                <span class="tree-comment"># Client HTTP &amp; moteur de simulation d'étagères LED</span>
 ├── <span class="tree-highlight">plugins/</span>
 │   ├── audio/discogs/       <span class="tree-comment"># Fournisseur de données API Discogs (@tropo/discogs)</span>
 │   ├── cine/tmdb/           <span class="tree-comment"># Fournisseur de données API TMDB (@tropo/tmdb)</span>
@@ -933,17 +933,23 @@
 
           <ul class="footer-nav">
             <li>
-              <a href="https://www.tropoatlas.fr/audio" class="footer-nav-link"
+              <a
+                href="https://www.tropoatlas.fr/audio/index-fr.html"
+                class="footer-nav-link"
                 >TropoAudio</a
               >
             </li>
             <li>
-              <a href="https://www.tropoatlas.fr/biblio" class="footer-nav-link"
+              <a
+                href="https://www.tropoatlas.fr/biblio/index-fr.html"
+                class="footer-nav-link"
                 >TropoBiblio</a
               >
             </li>
             <li>
-              <a href="https://www.tropoatlas.fr/cine" class="footer-nav-link"
+              <a
+                href="https://www.tropoatlas.fr/cine/index-fr.html"
+                class="footer-nav-link"
                 >TropoCine</a
               >
             </li>

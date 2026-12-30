@@ -10,12 +10,12 @@
 
 ## Features
 
-- 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your film collection in real-time by title, people (directors and actors), genres, release year, rating, or date added.
+- 🔎 **Instant Search, Filtering & Sorting**: Search in real time, filter by directors, cast, and genres, sort by date added, director, release year, personal rating, or shelf location, and adjust the cover grid density.
 - 🏷️ **Custom Metadata**: Enrich movie entries with custom fields saved directly into your TMDB list item comments: exact shelf location (`place`), purchase price (`price`), and personal rating (`rating`).
-- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Select a movie, genres, directors, or cast members, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual DVD/Blu-ray shelf simulator (works offline and even without ESP32 hardware).
+- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Highlight a selected movie, genres, directors, or cast members on your shelves via connected LED strips (with a quick session mute toggle) or in the built-in interactive virtual DVD/Blu-ray shelf simulator (detachable window, works offline and without ESP32 hardware).
 - 🎬 **TMDB Synchronization & Rich Metadata**:
   - Connects to personal or public lists from The Movie Database using list ID or URL slugs.
-  - Automatically fetches movie posters, backdrops, runtime, overview/synopsis, director, and leading cast.
+  - Automatically fetches localized titles, posters, backdrops, runtime, synopsis, community rating, director, and leading cast.
   - **Smart Incremental Sync**: Instantly updates changes, with an optional checkbox to force a full re-enrichment of all movies.
 - 👥 **Unified People Discovery**:
   - Unified exploration covering both film directors and leading cast members.
@@ -25,8 +25,8 @@
   - **Quick Export**: Exports all cached metadata and poster artwork into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing details and high-resolution posters for offline safekeeping.
 - 📥 **Offline Import & Restore**: Restore or migrate your film collection on another device by importing the ZIP backup without needing an internet connection.
-- 📱 **Progressive Web App (PWA)**: Full offline navigation support and responsive touch interface optimized for desktop, tablet, and mobile.
-- 🎨 **Multi-Theme Support**: Dark, Light, Orange, Blue (default), Purple, and Green themes with instant zero-flicker hydration.
+- 📱 **Offline-First PWA**: Browse and edit your collection offline with automatic background synchronization once back online, on desktop, tablet, and mobile.
+- 🎨 **Multi-Theme & Bilingual (EN/FR)**: Dark, Light, Orange, Blue (default), Purple, and Green themes with instant zero-flicker hydration, plus English and French interface support with localized TMDB re-sync on language switch.
 
 ---
 
@@ -46,7 +46,7 @@
 - A [TMDB (The Movie Database)](https://www.themoviedb.org/) account
 - A TMDB API Read Access Token (v4 auth Bearer token)
 - A TMDB List ID (e.g. `8691537` or slug `8691537-ma-liste`)
-- Node.js 18+
+- Node.js 22+
 - NPM (Workspaces supported)
 
 ---
@@ -67,6 +67,7 @@ cp .env.sample .env
 | `VITE_CURRENCY`      | Currency symbol displayed for prices                                                                              | `€`          |
 | `VITE_TMDB_LIST_ID`  | Your TMDB list ID or URL slug (e.g. `8691537` or `8691537-ma-liste`)                                              | _(Required)_ |
 | `TMDB_TOKEN`         | Your TMDB Bearer Token with write access generated via `npm run auth:cine` _(No `VITE_` prefix to prevent leaks)_ | _(Required)_ |
+| `VITE_DEV_MODE`      | Disable remote poster artwork fetching during local development (`yes`/`no`)                                      | `no`         |
 
 > **Security Note**: `TMDB_TOKEN` does not have a `VITE_` prefix. During local development, the Vite dev server securely proxies requests to `/api/tmdb/` and injects this token. In production, your web server (Apache or Nginx) injects the Bearer token so your secret key is never exposed to client browsers.
 
@@ -138,7 +139,8 @@ Build and run using Docker Compose or standalone Docker from the repository root
 # Tip: Use --build on first run or after git updates
 docker compose up --build tropocine
 
-# Or using standalone Docker
+# Or using standalone Docker (configure apps/tropocine/.env before build;
+# pass -e VITE_LED_TARGET="http://192.168.1.1" if physical LEDs are enabled)
 docker build --build-arg APP_NAME=tropocine --build-arg PORT=3001 -t tropocine:prod .
 docker run --rm -it -p 3001:3001 -e TMDB_TOKEN="<YOUR_AUTHORIZED_TMDB_TOKEN>" tropocine:prod
 ```
@@ -212,7 +214,7 @@ sudo systemctl reload apache2
 
 ## Static Presentation Site
 
-The static presentation site for TropoCine is located in `docs/cine/` and available online at [https://cine.tropoatlas.fr](https://cine.tropoatlas.fr).
+The static presentation site for TropoCine is located in `docs/cine/` and available online at [https://www.tropoatlas.fr/cine](https://www.tropoatlas.fr/cine).
 
 ---
 

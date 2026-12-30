@@ -2,7 +2,7 @@
   "name": "tropobiblio",
   "description": "TropoBiblio is a universal book collection manager",
   "version": "1.14.0",
-  "homepage": "https://biblio.tropoatlas.fr",
+  "homepage": "https://www.tropoatlas.fr/biblio",
   "type": "module",
   "scripts": {
     "dev": "vite",

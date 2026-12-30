@@ -10,16 +10,16 @@
 
 ## Features
 
-- 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your book collection in real-time by author, genre, format/publisher, publication year, rating, or physical shelf location.
-- 🏷️ **Custom Metadata & Private Notes**: Extract custom fields from your Inventaire.io private notes: exact shelf location (`place`), purchase price (`price`), personal rating (`rating`), and custom genres (`genre`).
+- 🔎 **Instant Search, Filtering & Sorting**: Search in real time, filter by author and genre, sort by date added, author, publication year, personal rating, or shelf location, and adjust the cover grid density.
+- 🏷️ **Custom Metadata & Private Notes**: Read and save custom fields directly in your Inventaire.io private notes: exact shelf location (`place`), purchase price (`price`), personal rating (`rating`), and custom genres (`categories`).
 - 📚 **Automatic Enrichment & Open Knowledge**: Enriches book descriptions and synopses with summaries from Wikipedia, BnF (Bibliothèque nationale de France), Open Library, and Wikidata with smart disambiguation.
-- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Select a book, genres, or authors, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual bookshelf simulator (works offline and even without ESP32 hardware).
+- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Highlight a selected book, genres, or authors on your shelves via connected LED strips (with a quick session mute toggle) or in the built-in interactive virtual bookshelf simulator (detachable window, works offline and without ESP32 hardware).
 - 📦 **Backup & Complete Collection Export**:
   - **Quick Export**: Exports all cached metadata and book covers into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing book details and high-resolution cover artwork.
 - 📥 **Offline Import & Restore**: Restore or migrate your collection on another device by importing the ZIP backup without needing an internet connection.
-- 📱 **Progressive Web App (PWA)**: Full offline navigation support and responsive touch interface optimized for desktop, tablet, and mobile.
-- 🎨 **Multi-Theme Support**: Dark, Light, Orange, Blue, Purple, and Green (default) themes with instant zero-flicker hydration.
+- 📱 **Offline-First PWA**: Browse and edit your collection offline with automatic background synchronization once back online, plus smart incremental sync.
+- 🎨 **Multi-Theme & Bilingual (EN/FR)**: Dark, Light, Orange, Blue, Purple, and Green (default) themes with instant zero-flicker hydration, plus English and French interface support with localized re-sync on language switch.
 
 ---
 
@@ -28,7 +28,7 @@
 <img width="500" alt="Collection Grid" src="../../docs/biblio/img/1.png" />
 <img width="500" alt="Book Details" src="../../docs/biblio/img/2.png" />
 <img width="500" alt="Multi-criteria Filter" src="../../docs/biblio/img/3.png" />
-<img width="500" alt="Physical LED Locator" src="../../docs/biblio/img/4.png" />
+<img width="500" alt="About and System Information" src="../../docs/biblio/img/4.png" />
 <img width="500" alt="Virtual Shelves Simulator" src="../../docs/biblio/img/5.png" />
 <img width="500" alt="Book Location on Virtual Shelves" src="../../docs/biblio/img/6.png" />
 
@@ -37,7 +37,7 @@
 ## Requirements
 
 - An [Inventaire.io](https://inventaire.io/) account
-- Node.js 18+
+- Node.js 22+
 - NPM (Workspaces supported)
 
 ---
@@ -52,16 +52,17 @@ cp .env.sample .env
 
 ### Core Environment Variables
 
-| Variable                   | Description                                                                | Default        |
-| :------------------------- | :------------------------------------------------------------------------- | :------------- |
-| `VITE_DATA_PROVIDER`       | Active data provider plugin (determines required provider variables below) | `"inventaire"` |
-| `VITE_CURRENCY`            | Currency symbol displayed for prices                                       | `€`            |
-| `VITE_INVENTAIRE_USER`     | Your Inventaire.io username or email                                       | _(Required)_   |
-| `VITE_INVENTAIRE_PASSWORD` | Your Inventaire.io password (required to access private notes)             | _(Optional)_   |
+| Variable                   | Description                                                                 | Default        |
+| :------------------------- | :-------------------------------------------------------------------------- | :------------- |
+| `VITE_DATA_PROVIDER`       | Active data provider plugin (determines required provider variables below)  | `"inventaire"` |
+| `VITE_CURRENCY`            | Currency symbol displayed for prices                                        | `€`            |
+| `VITE_INVENTAIRE_USER`     | Your Inventaire.io username or email                                        | _(Required)_   |
+| `VITE_INVENTAIRE_PASSWORD` | Your Inventaire.io password (required to access private notes)              | _(Required)_   |
+| `VITE_DEV_MODE`            | Disable remote cover artwork fetching during local development (`yes`/`no`) | `no`           |
 
 ### Private Notes Custom Fields (Inventaire)
 
-TropoBiblio extracts custom metadata from tags defined in your Inventaire private notes (format: `#tag value` or `tag: value`):
+TropoBiblio reads and writes custom metadata tags in your Inventaire private notes using the `tag: value` format (e.g. `place: 12, price: 15, rating: 4, categories: Essay, Philosophy`; common aliases such as `genre:` or `prix:` are also recognized):
 
 - **`place`**: Physical shelf location (numeric value for LEDs).
 - **`price`**: Purchase price.
@@ -114,7 +115,8 @@ Build and run using Docker Compose or standalone Docker from the repository root
 # Tip: Use --build on first run or after git updates
 docker compose up --build tropobiblio
 
-# Or using standalone Docker (ensure apps/tropobiblio/.env is configured before build)
+# Or using standalone Docker (configure apps/tropobiblio/.env before build;
+# pass -e VITE_LED_TARGET="http://192.168.1.1" if physical LEDs are enabled)
 docker build --build-arg APP_NAME=tropobiblio --build-arg PORT=3002 -t tropobiblio:prod .
 docker run --rm -it -p 3002:3002 tropobiblio:prod
 ```
@@ -172,6 +174,7 @@ _(Generates static assets in `apps/tropobiblio/build`, along with `.htaccess` an
     </Location>
 
     # Inventaire.io Artwork Image Proxy (CORS bypass for client-side ZIP export)
+    ProxyPassMatch "^/api/inventaire-image/img/entities/(?:300x300/)?(.*)$" "https://inventaire.io/img/entities/300x300/$1" keepalive=On retry=0
     ProxyPass /api/inventaire-image/ https://inventaire.io/ keepalive=On retry=0
     ProxyPassReverse /api/inventaire-image/ https://inventaire.io/
     <Location /api/inventaire-image/>
@@ -200,7 +203,7 @@ sudo systemctl reload apache2
 
 ## Static Presentation Site
 
-The static presentation site for TropoBiblio is located in `docs/biblio/` and available online at [https://biblio.tropoatlas.fr](https://biblio.tropoatlas.fr).
+The static presentation site for TropoBiblio is located in `docs/biblio/` and available online at [https://www.tropoatlas.fr/biblio](https://www.tropoatlas.fr/biblio).
 
 ---
 

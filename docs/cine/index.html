@@ -264,7 +264,7 @@
               <h3 class="feature-title">Custom Metadata</h3>
               <p class="feature-desc">
                 Enrich movie entries with custom comments: exact shelf location,
-                custom genres, and personal ratings.
+                purchase price, and personal rating.
               </p>
             </article>
 
@@ -286,11 +286,12 @@
               </p>
             </article>
 
-            <article class="feature-card" id="card-monorepo">
-              <h3 class="feature-title">Decoupled Architecture</h3>
+            <article class="feature-card" id="card-cast">
+              <h3 class="feature-title">Directors &amp; Cast</h3>
               <p class="feature-desc">
-                A clean NPM workspace monorepo separating UI components, state
-                management, cache, hardware drivers, and data plugins.
+                Browse your collection by director or actor, check TMDB
+                community ratings, and filter related films in one click from
+                any movie card.
               </p>
             </article>
 
@@ -793,12 +794,15 @@
             <div class="arch-card">
               <span class="arch-tag">packages/react</span>
               <h3>@tropo/react</h3>
-              <p>Reusable UI components.</p>
+              <p>
+                Reusable UI design system, theme engines, modals, and navigation
+                components.
+              </p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">packages/leds</span>
               <h3>@tropo/leds</h3>
-              <p>HTTP client for LED strip hardware communication.</p>
+              <p>LED controller client and virtual shelf simulator engine.</p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">plugins/cine/tmdb</span>
@@ -837,7 +841,12 @@
                 ># 2. Configure environment variables</span
               ><br />
               cp apps/tropocine/.env.sample apps/tropocine/.env<br /><br />
-              <span class="code-comment"># 3. Launch development server</span
+              <span class="code-comment"
+                ># 3. Authorize TMDB write access (to save ratings, prices &amp;
+                locations)</span
+              ><br />
+              npm run auth:cine<br /><br />
+              <span class="code-comment"># 4. Launch development server</span
               ><br />
               npm run dev:cine
             </div>

@@ -1,10 +1,11 @@
 # @tropo/react
 
-A collection of generic, reusable React components, design tokens, and UI hooks used across TropoAtlas applications.
+A collection of generic, reusable React components, design tokens, shared translations, and UI hooks used across TropoAtlas applications.
 
 ## Shared Features
 
-- **Theme System**: Zero-FOUC theme switching, CSS custom properties, and multi-theme palette support (`themes.css`, `ThemeSelector`).
-- **Modals & Dialogs**: Reusable dialog components (`ButtonModal`, `ConfirmModal`, `InfoModal`, `AboutButton`).
-- **Controls & Filtering**: Generic search inputs (`Search`), sort selectors (`SortControl`), and custom inputs (`Checkbox`).
-- **Navigation & Utilities**: Back-to-top button (`ScrollButton`), language selection (`LanguageSelector`), PWA update notification (`PwaReloadPrompt`), and common React hooks.
+- **Collection Shell**: Virtualized grid with adjustable density (`Result`, `WorkCard`), unified detail modal (`GenericWorkModal`), top navigation bar (`Header`), consolidated settings dropdown (`OptionsMenu`), and active filter/status bar (`InfoBar`).
+- **Virtual Shelf Simulator**: Interactive SVG shelf cabinet (`ShelfSimulator`) supporting docked panel, fullscreen modal, and detachable popup window modes.
+- **Backup & Restore**: Client-side ZIP export and offline restore dialogs (`ExportBackupModal`, `ImportBackupModal`).
+- **Theme & i18n System**: Zero-FOUC multi-theme palette support (`themes.css`, `ThemeSelector`), language switcher (`LanguageSelector`), and shared translations (`commonFR`).
+- **Controls, Modals & Hooks**: Search input with keyboard shortcuts (`Search`), sort selector (`SortControl`), filter checklist with sticky active chips (`Checkbox`), dialogs (`ButtonModal`, `ConfirmModal`, `InfoModal`, `About`), PWA update prompt (`PwaReloadPrompt`), scroll button (`ScrollButton`), and hooks (`useNetworkStatus`, `useWindowWidth`, `useScrollbarWidth`).

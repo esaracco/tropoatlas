@@ -290,11 +290,12 @@
               </p>
             </article>
 
-            <article class="feature-card" id="card-monorepo">
-              <h3 class="feature-title">Architecture modulaire</h3>
+            <article class="feature-card" id="card-cast">
+              <h3 class="feature-title">Réalisateurs &amp; Casting</h3>
               <p class="feature-desc">
-                Monorepo NPM clair séparant composants d'interface, gestion
-                d'état, cache, pilotes matériels et plugins de données.
+                Explorez votre vidéothèque par réalisateur ou acteur, consultez
+                les notes communautaires TMDB et filtrez vos films en un clic
+                depuis chaque fiche.
               </p>
             </article>
 
@@ -302,7 +303,7 @@
               <h3 class="feature-title">Sauvegardes portables</h3>
               <p class="feature-desc">
                 Exportez et restaurez des sauvegardes complètes avec métadonnées
-                et pochettes sous forme d'archives ZIP portables.
+                et affiches sous forme d'archives ZIP portables.
               </p>
             </article>
           </div>
@@ -339,7 +340,7 @@
                 <div class="tab-index">01</div>
                 <div class="tab-text">
                   <span class="tab-title">Collection</span>
-                  <span class="tab-desc">Navigation par pochettes.</span>
+                  <span class="tab-desc">Navigation par affiches.</span>
                 </div>
               </button>
 
@@ -467,7 +468,7 @@
                     />
                   </div>
                 </div>
-                <p class="gallery-caption">Navigation par pochettes.</p>
+                <p class="gallery-caption">Navigation par affiches.</p>
               </div>
 
               <div
@@ -815,7 +816,7 @@
             <div class="arch-card">
               <span class="arch-tag">packages/leds</span>
               <h3>@tropo/leds</h3>
-              <p>Client HTTP pour la communication avec les rubans LED.</p>
+              <p>Client de contrôle LED et moteur de simulation d'étagères.</p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">plugins/cine/tmdb</span>
@@ -856,7 +857,12 @@
               ><br />
               cp apps/tropocine/.env.sample apps/tropocine/.env<br /><br />
               <span class="code-comment"
-                ># 3. Lancer le serveur de développement</span
+                ># 3. Autoriser l'écriture TMDB (pour enregistrer notes, prix et
+                emplacements)</span
+              ><br />
+              npm run auth:cine<br /><br />
+              <span class="code-comment"
+                ># 4. Lancer le serveur de développement</span
               ><br />
               npm run dev:cine
             </div>

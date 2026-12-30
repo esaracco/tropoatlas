@@ -14,19 +14,37 @@ To create a new provider (e.g., `musicbrainz`), you must create a new package in
 
 ### Implementing the BasePlugin Interface
 
-Your plugin class must implement the following methods:
+#### Required Methods
+
+Your plugin class must implement these abstract methods:
 
 - **`getProviderInfo()`**: Returns `{ name, url, logo, multipleFormats }`.
 - **`validateSettings(onConfigError)`**: Validates that required environment variables are set.
 - **`getCustomFieldsInfo()`**: Returns `{ supportsPlace, supportsPrice, supportsRating, supportsCategories }`.
-- **`getCollection(onProgress)`**: Fetches all the lightweight items from the API, mapping them to the internal `Item` format.
-- **`getItemDetails(item)`**: Fetches additional detailed data (tracklist, full notes, etc.) for a specific item.
-- **`getItemImage(item)`**: Fetches the artwork image `{ cover }` for an item.
-- **`updateItem(item, changes)`**: Updates user-specific data on the remote service (e.g. rating, location/place, price, custom categories).
-- **`getCategories(items)`**: Extracts and sorts all unique categories (genres, styles) from the given collection of items.
-- **`getCreators(items)`**: Extracts and sorts all unique creators (artists, directors, cast members) from the given collection of items.
-- **`getImageProxyUrl(url)`**: Translates external image URLs into server-proxied endpoints (for CORS compliance during client-side ZIP exports). Defaults to returning the input `url`.
-- **`getMaxRequestsPerMinute()`**: Returns the maximum allowed API requests per minute (defaults to `60` if omitted or higher).
+- **`getValidSortFields()`**: Returns the list of supported sort keys (e.g. `["added", "year", "title", "creator", "place", "rating"]`).
+- **`getSyncIdentifier()`**: Returns a unique identifier for the active user or list (changing it triggers a fresh cache sync).
+- **`getCollection(onProgress, options)`**: Fetches the collection items (`options` may include `{ forceRefresh, existingItems }`) and maps them to the internal `Item` format.
+- **`getItemDetails(item, options)`**: Fetches detailed data (tracklist, synopsis, notes, etc.) for a specific item (`options` may include `{ signal }`).
+- **`getItemImage(item, options)`**: Fetches the cover artwork `{ cover }` for an item (`options` may include `{ signal }`).
+- **`updateItem(item, changes)`**: Updates user-specific data on the remote service (e.g. `rating`, `place`, `price`, `categories`).
+
+#### Optional Overrides
+
+`BasePlugin` provides sensible defaults for these methods, which plugins can override as needed:
+
+- **`getPreservedKeys()`**: Returns provider-specific storage keys to preserve across cache clears (default `[]`).
+- **`getCategories(items)`**: Extracts and deduplicates canonical categories from the collection.
+- **`getCreators(items)`**: Extracts and sorts unique creators (artists, directors, cast members, authors).
+- **`getImageProxyUrl(url)`**: Translates external image URLs into local proxy endpoints for CORS-safe ZIP exports (defaults to identity).
+- **`getMaxRequestsPerMinute()`**: Returns the maximum allowed API requests per minute (default `60`).
+- **`getDefaultSort()`**: Returns the default sort order (default `"added_desc"`).
+- **`canResetRating()`**: Whether ratings can be cleared back to unrated (default `true`).
+- **`getCoverAspectRatio()`**: Cover height/width ratio multiplier (default `1.0`; e.g. `1.5` for posters and books).
+- **`getTerminology()`**: Domain-specific UI labels (`creator`, `creators`, `item`, `items`, `category`, `categories`, etc.).
+- **`isItemDetailed(item)`**: Whether detailed metadata is already loaded for an item.
+- **`supportsLocalizedContent()`**: Whether switching UI language can re-fetch localized content (default `false`).
+- **`supportsPublicRating()` / `getPublicRating(item)`**: Exposes community ratings (e.g. Discogs or TMDB scores) when available.
+- **`getItemExternalUrl(item)`**: Returns the external provider page URL for an item.
 
 ### Example Plugin Skeleton
 
@@ -57,4 +75,4 @@ export class DummyPlugin extends BasePlugin {
 
 ### Integration
 
-Once your plugin is ready, it is dynamically instantiated in `apps/<app>/src/provider/index.js` (e.g. in `apps/tropoaudio` or `apps/tropocine`) based on the `VITE_DATA_PROVIDER` environment variable.
+Once your plugin is ready, it is dynamically instantiated in `apps/<app>/src/provider/index.js` (e.g. in `apps/tropoaudio`, `apps/tropocine`, or `apps/tropobiblio`) based on the `VITE_DATA_PROVIDER` environment variable.

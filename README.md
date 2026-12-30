@@ -18,9 +18,9 @@ TropoAtlas provides dedicated, tailored collection managers for different physic
 
 | Application | Focus / Formats | Documentation |
 | :--- | :--- | :--- |
-| 🎵 **[TropoAudio](apps/tropoaudio)** | Discogs sync, Vinyl records, CDs | [apps/tropoaudio/README.md](apps/tropoaudio/README.md) · [Website](https://audio.tropoatlas.fr) |
-| 🎬 **[TropoCine](apps/tropocine)** | TMDB list sync, DVDs, Blu-rays | [apps/tropocine/README.md](apps/tropocine/README.md) · [Website](https://cine.tropoatlas.fr) |
-| 📚 **[TropoBiblio](apps/tropobiblio)** | Inventaire.io sync, Books, Comics | [apps/tropobiblio/README.md](apps/tropobiblio/README.md) · [Website](https://biblio.tropoatlas.fr) |
+| 🎵 **[TropoAudio](apps/tropoaudio)** | Discogs sync, Vinyl records, CDs | [apps/tropoaudio/README.md](apps/tropoaudio/README.md) · [Website](https://www.tropoatlas.fr/audio) |
+| 🎬 **[TropoCine](apps/tropocine)** | TMDB list sync, DVDs, Blu-rays | [apps/tropocine/README.md](apps/tropocine/README.md) · [Website](https://www.tropoatlas.fr/cine) |
+| 📚 **[TropoBiblio](apps/tropobiblio)** | Inventaire.io sync, Books, Comics | [apps/tropobiblio/README.md](apps/tropobiblio/README.md) · [Website](https://www.tropoatlas.fr/biblio) |
 
 ---
 
@@ -45,6 +45,7 @@ tropoatlas/
 │   │   └── inventaire/      # Inventaire.io API data provider plugin (@tropo/inventaire)
 │   └── cine/
 │       └── tmdb/            # TMDB API data provider plugin (@tropo/tmdb)
+├── docs/                    # Static presentation sites (portal & apps, EN/FR)
 └── firmware/
     └── led-controller/      # ESP32-S3 Mini firmware for WS2812B addressable LED shelves
 ```
@@ -106,7 +107,7 @@ All TropoAtlas frontends build into purely static web bundles. API calls and tok
   docker compose up --build tropocine
   docker compose up --build tropobiblio
   ```
-- **Docker (Standalone)**: Build and run individual containers with build arguments:
+- **Docker (Standalone)**: Configure `apps/<app>/.env` first (build-time `VITE_*` variables are baked into the static bundle), then build and run individual containers. Pass `-e VITE_LED_TARGET="http://192.168.1.1"` at runtime if physical LEDs are enabled:
   ```bash
   # TropoAudio (port 3000)
   docker build --build-arg APP_NAME=tropoaudio --build-arg PORT=3000 -t tropoaudio:prod .

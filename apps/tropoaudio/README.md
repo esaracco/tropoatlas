@@ -12,15 +12,15 @@ _TropoAudio is the direct successor to the original [TropoDisc repository](https
 
 ## Features
 
-- 🔎 **Instant Search & Multi-criteria Filter**: Browse and filter your collection in real-time by artist, style/category, media format, year, rating, or physical shelf location.
-- 🏷️ **Custom Metadata**: Enrich album entries with custom fields: exact shelf position, purchase price, and custom styles.
-- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Select an album, styles, or artists, and the corresponding slots on your shelf light up instantly via connected LED strips — or directly inside the interactive virtual vinyl shelf simulator (works offline and even without ESP32 hardware).
+- 🔎 **Instant Search, Filtering & Sorting**: Search in real time, filter by artist, style, and media format, sort by date added, artist, year, personal rating, or shelf location, and adjust the cover grid density.
+- 🏷️ **Custom Metadata & Discogs Sync**: Smart incremental synchronization with Discogs (including multi-disc quantities and community ratings), plus custom fields for shelf location, purchase price, personal rating, and custom styles.
+- 💡 **Physical LED Shelf Locator & Virtual Simulator**: Highlight a selected album, styles, or artists on your shelves via connected LED strips (with a quick session mute toggle) or in the built-in interactive virtual shelf simulator (detachable window, works offline and without ESP32 hardware).
 - 📦 **Backup & Complete Collection Export**:
   - **Quick Export**: Exports all cached metadata and album covers into a portable ZIP archive.
   - **Full Extraction & Enrichment**: Proactively fetches missing album details and high-resolution cover artwork.
 - 📥 **Offline Import & Restore**: Restore or migrate your collection on another device by importing the ZIP backup without needing an internet connection.
-- 📱 **Progressive Web App (PWA)**: Full offline navigation support and responsive touch interface optimized for desktop, tablet, and mobile.
-- 🎨 **Multi-Theme Support**: Dark, Light, Orange, Blue, Purple, and Green themes with instant zero-flicker hydration.
+- 📱 **Offline-First PWA**: Browse and edit your collection offline with automatic background synchronization once back online, on desktop, tablet, and mobile.
+- 🎨 **Multi-Theme & Bilingual (EN/FR)**: Dark, Light, Orange (default), Blue, Purple, and Green themes with instant zero-flicker hydration, plus English and French interface support.
 
 ---
 
@@ -38,7 +38,7 @@ _TropoAudio is the direct successor to the original [TropoDisc repository](https
 ## Requirements
 
 - A Discogs account (or compatible future data provider)
-- Node.js 18+
+- Node.js 22+
 - NPM (Workspaces supported)
 
 ---
@@ -61,6 +61,7 @@ cp .env.sample .env
 | `DISCOGS_TOKEN`                | Your Discogs personal API token _(No `VITE_` prefix to prevent browser exposure)_ | _(Required)_ |
 | `VITE_DISCOGS_FORMATS`         | Media formats to include (e.g. `vinyl`, `cd`, `all`)                              | `all`        |
 | `VITE_DISCOGS_FIELDS_REQUIRED` | Only show items that have at least one custom field (`yes`/`no`)                  | `no`         |
+| `VITE_DEV_MODE`                | Disable remote cover artwork fetching during local development (`yes`/`no`)       | `no`         |
 
 ### Custom Fields (Discogs)
 
@@ -116,7 +117,8 @@ Build and run using Docker Compose or standalone Docker from the repository root
 # Tip: Use --build on first run or after git updates
 docker compose up --build tropoaudio
 
-# Or using standalone Docker
+# Or using standalone Docker (configure apps/tropoaudio/.env before build;
+# pass -e VITE_LED_TARGET="http://192.168.1.1" if physical LEDs are enabled)
 docker build --build-arg APP_NAME=tropoaudio --build-arg PORT=3000 -t tropoaudio:prod .
 docker run --rm -it -p 3000:3000 -e DISCOGS_TOKEN="your_personal_token" tropoaudio:prod
 ```
@@ -190,7 +192,7 @@ sudo systemctl reload apache2
 
 ## Static Presentation Site
 
-The static presentation site for TropoAudio is located in `docs/audio/` and available online at [https://audio.tropoatlas.fr](https://audio.tropoatlas.fr).
+The static presentation site for TropoAudio is located in `docs/audio/` and available online at [https://www.tropoatlas.fr/audio](https://www.tropoatlas.fr/audio).
 
 ---
 
