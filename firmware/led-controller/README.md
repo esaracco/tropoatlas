@@ -24,23 +24,28 @@ Once flashed, the board connects to your Wi-Fi network and exposes a simple HTTP
 
 - **ESP32-S3 Mini** microcontroller board (3.3V logic)
 - **WS2812B** (or compatible) 5V addressable RGB LED strips
-- **5V DC power supply** (5V 2A to 10A; a generous 10A supply provides ample headroom and prevents voltage drops across long strips)
-- **DC barrel jack to screw terminal adapter** (5.5 / 2.1 mm)
-- **1000 µF (10V–25V) electrolytic capacitor** (soldered directly across DC screw terminals to buffer inrush current spikes)
-- **2× 3-pin JST-SM connectors** (quick disconnects for shelf strips)
-- **Prototyping perfboard**
+- **5V DC power supply** and distribution components sized to your shelf layout (see the two reference builds below)
 
 ---
 
 ## Hardware & Wiring Guide
 
-The controller drives **two independent LED strips** (one per shelf row) powered by a shared **5V DC** supply. A **1000 µF capacitor** is wired in parallel across the incoming DC power terminals to absorb inrush currents when LEDs illuminate.
+Two reference wiring schematics are provided depending on the size of your collection:
 
-[![TropoAtlas LED Controller Wiring Diagram](./wiring-diagram.svg)](./wiring-diagram.svg)
+| Build | Target Setup | Capacity | Power Supply | Key Highlights |
+| :--- | :--- | :--- | :--- | :--- |
+| **[Standard](#standard-build-2-strips)** | Compact shelves (1–2 rows) | Up to ~400 LEDs (2 GPIOs) | 5V 2A–10A barrel-jack PSU | Minimal BOM, perfboard, 1000 µF cap, 2× JST-SM |
+| **[Extended](#extended-build-4-shelves--1152-leds)** | Large bookcases / media walls (4 rows) | 1,152 LEDs (4 × 288 LEDs, 4 GPIOs) | Mean Well LRS-100-5 (5V 18A) | ABS enclosure, 6-way ATO fuse block + GND busbar, 330 Ω data resistors, far-end power injection |
 
-> 🔌 _Click the diagram above to open or download the [full-resolution vector schematic (SVG)](./wiring-diagram.svg)._
+### Standard Build (2 Strips)
 
-### Pinout & Wire Color Coding
+The standard controller drives **two independent LED strips** (one per shelf row) powered by a shared **5V DC** supply (2A–10A barrel jack to screw terminal) with a **1000 µF (10V–25V) electrolytic capacitor** across the DC input, a small **perfboard**, and **2× 3-pin JST-SM** quick-disconnect connectors.
+
+[![TropoAtlas LED Controller Standard Wiring Diagram](./wiring-diagram.svg)](./wiring-diagram.svg)
+
+> 🔌 _Click the diagram above to open or download the [full-resolution standard schematic (SVG)](./wiring-diagram.svg)._
+
+#### Pinout & Wire Color Coding
 
 | Component | Pin / Signal | Connected To | Wire Color | Notes |
 | :--- | :--- | :--- | :--- | :--- |
@@ -51,6 +56,27 @@ The controller drives **two independent LED strips** (one per shelf row) powered
 | **ESP32** | `GPIO 3` | Strip 2 `DIN` (JST-SM 2) | **Green** | Direct 3.3V data drive (`LED_PIN2`) |
 | **Strip 1** | `1 .. NUM_LEDS` | Upper shelf row | JST-SM (3-pin) | Configurable via `NUM_LEDS` macro |
 | **Strip 2** | `NUM_LEDS+1 .. 2×NUM_LEDS` | Lower shelf row | JST-SM (3-pin) | Configurable via `NUM_LEDS` macro |
+
+### Extended Build (4 Shelves · 1,152 LEDs)
+
+For high-density multi-shelf installations, this extended layout houses a **Mean Well LRS-100-5 (5V 18A)** supply (switched IEC C14 inlet with PE earth), a **6-way ATO fuse block with integrated GND busbar**, and the **ESP32-S3 Mini** logic perfboard (**4× 330 Ω** series data resistors on `GPIO 2`–`GPIO 5`) inside an insulated **ABS enclosure**. Four **3G1.5** sheathed cables run through a vertical raceway to four shelves, each made of **2× 1 m (144 LEDs/m)** strips flush-soldered together with parallel **+5V / GND far-end injection** via hidden **Wago 221-413** splices.
+
+[![TropoAtlas LED Controller Extended Wiring Diagram](./wiring-diagram-extended.svg)](./wiring-diagram-extended.svg)
+
+> ⚡ _Click the diagram above to open or download the [full-resolution extended schematic (SVG)](./wiring-diagram-extended.svg)._
+
+#### Fuse Allocation, GPIOs & 3G1.5 Color Mapping
+
+| Fuse / Way | Protection | Signal / GPIO | Destination | Cable / Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Way 1 (`F0`)** | `2 A` ATO | `+5V` / `GND` | ESP32-S3 Mini logic perfboard | Dedicated MCU supply (no LED current) |
+| **Way 2 (`F1`)** | `5 A` ATO | `GPIO 2` + `330 Ω` | Shelf 1 (`1 .. 288`) | 3G1.5: Brown `+5V`, Blue `GND`, Y/G `Data` |
+| **Way 3 (`F2`)** | `5 A` ATO | `GPIO 3` + `330 Ω` | Shelf 2 (`289 .. 576`) | 3G1.5: Brown `+5V`, Blue `GND`, Y/G `Data` |
+| **Way 4 (`F3`)** | `5 A` ATO | `GPIO 4` + `330 Ω` | Shelf 3 (`577 .. 864`) | 3G1.5: Brown `+5V`, Blue `GND`, Y/G `Data` |
+| **Way 5 (`F4`)** | `5 A` ATO | `GPIO 5` + `330 Ω` | Shelf 4 (`865 .. 1,152`) | 3G1.5: Brown `+5V`, Blue `GND`, Y/G `Data` |
+| **Way 6 (`F5`)** | `5 A` ATO | Bus decoupling | `1000 µF 16V` electrolytic capacitor | Wired across Way 6 `+5V` and GND busbar |
+
+> ⚠️ **USB-C flashing safety:** Always turn off the IEC AC switch or remove fuse `F0` (`2 A`) before connecting the ESP32-S3 Mini to a computer via USB-C.
 
 ### Arduino IDE
 
@@ -93,6 +119,29 @@ Before uploading the firmware, configure the hardware macros and Wi-Fi credentia
 ```
 
 > 💡 **Right-side wiring:** By default (`LED_STRIP_REVERSED false`), strips are assumed to be wired on the left (LED `1` on the left, LED `NUM_LEDS` on the right). Set `LED_STRIP_REVERSED` to `true` if your strips are connected on the right so TropoAtlas logical indexing stays left-to-right on every shelf.
+
+### Scaling to 4 Shelves (Extended Build)
+
+For the 4-shelf / 1,152-LED layout shown in the [extended schematic](./wiring-diagram-extended.svg), add `LED_PIN3` and `LED_PIN4`, update the strip counts and power limit, and register the two extra strips in `setup()`:
+
+```cpp
+#define LED_PIN1 2
+#define LED_PIN2 3
+#define LED_PIN3 4
+#define LED_PIN4 5
+
+#define NUM_LEDS 288
+#define NUM_STRIPS 4
+
+#define LED_MAX_VOLTS 5
+#define LED_MAX_MILLIAMPS 14000
+```
+
+```cpp
+// In setup(), alongside LED_PIN1 and LED_PIN2:
+FastLED.addLeds<LED_TYPE, LED_PIN3, COLOR_ORDER>(leds[2], NUM_LEDS);
+FastLED.addLeds<LED_TYPE, LED_PIN4, COLOR_ORDER>(leds[3], NUM_LEDS);
+```
 
 Compile and upload the project to your ESP32.
 

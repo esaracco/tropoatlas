@@ -82,7 +82,7 @@ TropoBiblio reads and writes custom metadata tags in your Inventaire private not
 - **`VITE_LEDS_PER_METER`**: Physical LED strip density in LEDs per meter for the virtual shelf simulator (optional positive integer, default `144`).
 
 > 💡 **Hardware Setup & Wiring**:
-> To assemble, flash, and connect your physical shelf LED controller, see the [ESP32 LED Controller Firmware Guide](../../firmware/led-controller/README.md) and the [Official Wiring Diagram (SVG)](../../firmware/led-controller/wiring-diagram.svg).
+> To assemble, flash, and connect your physical shelf LED controller, see the [ESP32 LED Controller Firmware Guide](../../firmware/led-controller/README.md) and the wiring diagrams: [Standard 2-Strip (SVG)](../../firmware/led-controller/wiring-diagram.svg) · [Extended 4-Shelf / 1,152 LEDs (SVG)](../../firmware/led-controller/wiring-diagram-extended.svg).
 
 ---
 
