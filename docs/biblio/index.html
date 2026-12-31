@@ -1056,7 +1056,7 @@
         })
 
         // Enable horizontal swipe between screenshots in compact mode.
-        if (viewport) {
+        if (viewport && tabButtons.length > 1) {
           let pointerId = null
           let startX = 0
           let startY = 0
@@ -1086,9 +1086,12 @@
             }
 
             if (dx < 0) {
-              activateTab(activeIndex + 1, "next")
+              activateTab((activeIndex + 1) % tabButtons.length, "next")
             } else {
-              activateTab(activeIndex - 1, "prev")
+              activateTab(
+                (activeIndex - 1 + tabButtons.length) % tabButtons.length,
+                "prev",
+              )
             }
           })
 
