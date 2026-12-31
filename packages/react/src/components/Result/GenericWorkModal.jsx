@@ -12,7 +12,10 @@ import {
   buildCanonicalCategoryMap,
   alignCategories,
   isNetworkError,
+  isNetworkOrAccessError,
   isServerAccessErrorStatus,
+  getInFlightServerProbe,
+  probeServerAccess,
 } from "@tropo/core"
 import { LedsClient } from "@tropo/leds"
 import { useTranslation } from "react-i18next"
@@ -160,11 +163,17 @@ const WorkModalContent = ({
 
   const [detailsStatus, setDetailsStatus] = useState(() => {
     if (!release || isDetailed) return "idle"
-    return typeof navigator !== "undefined" && navigator.onLine === false
-      ? "offline"
-      : "loading"
+    return !isOnline ? "offline" : "loading"
   })
   const [detailsRetryCount, setDetailsRetryCount] = useState(0)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   // Enrich item details in background when modal opens
   useEffect(() => {
@@ -173,30 +182,63 @@ const WorkModalContent = ({
       return
     }
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!isOnline) {
       setDetailsStatus("offline")
       return
     }
 
-    let isMounted = true
+    let isActive = true
     setDetailsStatus("loading")
 
-    fetchAndCacheItemDetails(plugin, instanceId, release)
-      .then(() => {
-        if (isMounted) {
+    const loadDetails = async () => {
+      // Wait for any in-flight reachability probe before issuing API calls
+      const pendingProbe = getInFlightServerProbe()
+      if (pendingProbe) {
+        const access = await pendingProbe
+        if (!access.reachable) {
+          if (isActive) setDetailsStatus("offline")
+          return
+        }
+      }
+
+      try {
+        await fetchAndCacheItemDetails(plugin, instanceId, release)
+        if (isActive) {
           setDetailsStatus("idle")
         }
-      })
-      .catch(() => {
-        if (isMounted) {
+      } catch (err) {
+        if (isNetworkOrAccessError(err)) {
+          const access = await probeServerAccess()
+          if (isActive) {
+            setDetailsStatus(access.reachable ? "error" : "offline")
+          }
+          return
+        }
+        if (isActive) {
           setDetailsStatus("error")
         }
-      })
+      }
+    }
+
+    loadDetails()
 
     return () => {
-      isMounted = false
+      isActive = false
     }
-  }, [instanceId, isDetailed, detailsRetryCount])
+  }, [instanceId, isDetailed, isOnline, detailsRetryCount])
+
+  // Re-check server reachability when retrying details from offline state
+  const handleRetryDetails = async () => {
+    if (!isOnline) {
+      setDetailsStatus("loading")
+      const access = await probeServerAccess()
+      if (!access.reachable && isMountedRef.current) {
+        setDetailsStatus("offline")
+      }
+      return
+    }
+    setDetailsRetryCount((c) => c + 1)
+  }
 
   const { t } = useTranslation()
   const refIG = useRef(null)
@@ -368,6 +410,7 @@ const WorkModalContent = ({
           { autoClose: false },
         )
       } else if (isNetworkError(e) && hasSwController) {
+        useAppStore.getState().setIsOnline(false)
         toast.info(
           t(
             "Server is unreachable. Your changes have been saved locally and will be synchronized when the connection is restored.",
@@ -378,6 +421,7 @@ const WorkModalContent = ({
         isNetworkError(e) ||
         (isServerAccessErrorStatus(e?.status) && e.status !== 401)
       ) {
+        useAppStore.getState().setIsOnline(false)
         console.error(e.message)
         toast.error(t("Server is unreachable or access is restricted."), {
           autoClose: false,
@@ -778,7 +822,7 @@ const WorkModalContent = ({
         {renderExtraTabs
           ? renderExtraTabs(instanceId, release, {
               status: detailsStatus,
-              retry: () => setDetailsRetryCount((c) => c + 1),
+              retry: handleRetryDetails,
             })
           : null}
       </Modal.Body>

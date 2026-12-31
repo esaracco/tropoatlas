@@ -1,3 +1,5 @@
+import { useAppStore } from "./index.js"
+
 // Default timeout (ms) for standard API and image proxy requests
 export const DEFAULT_FETCH_TIMEOUT_MS = 15000
 
@@ -5,6 +7,8 @@ export const DEFAULT_FETCH_TIMEOUT_MS = 15000
 export const REACHABILITY_TIMEOUT_MS = 4000
 
 const SERVER_ACCESS_ERROR_STATUSES = new Set([401, 403, 502, 503, 504])
+
+let inFlightServerProbe = null
 
 const createAbortError = () => {
   const err = new Error("Request aborted")
@@ -16,6 +20,14 @@ const createTimeoutError = () => {
   const err = new Error("Request timed out")
   err.name = "TimeoutError"
   return err
+}
+
+// Return whether both browser connectivity and host reachability are active
+export const isAppOnline = () => {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return false
+  }
+  return useAppStore.getState().isOnline !== false
 }
 
 // Return whether an HTTP status indicates server unreachability or restriction
@@ -166,4 +178,29 @@ export const checkServerAccess = async ({
     }
     return { reachable: false, reason: "unreachable" }
   }
+}
+
+// Return the currently running shared server reachability probe, if any
+export const getInFlightServerProbe = () => inFlightServerProbe
+
+// Run a deduplicated server reachability probe and sync store online state
+export const probeServerAccess = ({
+  timeoutMs = REACHABILITY_TIMEOUT_MS,
+} = {}) => {
+  if (inFlightServerProbe) {
+    return inFlightServerProbe
+  }
+
+  inFlightServerProbe = checkServerAccess({ timeoutMs })
+    .then((access) => {
+      if (access.reason !== "cancelled") {
+        useAppStore.getState().setIsOnline(access.reachable)
+      }
+      return access
+    })
+    .finally(() => {
+      inFlightServerProbe = null
+    })
+
+  return inFlightServerProbe
 }

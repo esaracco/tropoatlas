@@ -10,6 +10,10 @@ import {
   fetchWithTimeout,
   sleepWithSignal,
   isAbortError,
+  isAppOnline,
+  isNetworkOrAccessError,
+  DEFAULT_FETCH_TIMEOUT_MS,
+  REACHABILITY_TIMEOUT_MS,
   FIELD_PLACE,
   FIELD_PRICE,
   FIELD_CATEGORIES,
@@ -133,7 +137,11 @@ export class DiscogsPlugin extends BasePlugin {
     if (method === "GET" && args) url += `?${args}`
     if (method === "POST" && args) options.body = JSON.stringify(args)
 
-    const r = await fetchWithTimeout(url, options)
+    const timeoutMs =
+      method === "POST" && !isAppOnline()
+        ? REACHABILITY_TIMEOUT_MS
+        : DEFAULT_FETCH_TIMEOUT_MS
+    const r = await fetchWithTimeout(url, options, timeoutMs)
 
     // Handle 429 Too Many Requests with automatic backoff and retry
     if (r.status === 429 && retryCount < 3) {
@@ -176,7 +184,7 @@ export class DiscogsPlugin extends BasePlugin {
       return this.fieldsId
     }
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!isAppOnline()) {
       return this.fieldsId
     }
 
@@ -382,7 +390,11 @@ export class DiscogsPlugin extends BasePlugin {
       try {
         master = await this.getMaster({ id: item.masterid, signal })
       } catch (err) {
-        if (isAbortError(err) || signal?.aborted) {
+        if (
+          isAbortError(err) ||
+          signal?.aborted ||
+          isNetworkOrAccessError(err)
+        ) {
           throw err
         }
         console.warn(

@@ -7,6 +7,7 @@ import {
   exportCollectionBackupZIP,
   importCollectionBackupZIP,
 } from "./backup.js"
+import { useAppStore } from "./index.js"
 import * as storage from "./storage.js"
 
 describe("backup.js - Duration Estimation & Formatting", () => {
@@ -73,6 +74,8 @@ describe("backup.js - Duration Estimation & Formatting", () => {
 
 describe("backup.js - ZIP Export", () => {
   beforeEach(() => {
+    useAppStore.getState().setIsOnline(true)
+
     // Mock storage methods
     const memoryStore = {
       items: {

@@ -9,6 +9,9 @@ import {
   fetchWithTimeout,
   sleepWithSignal,
   isAbortError,
+  isAppOnline,
+  DEFAULT_FETCH_TIMEOUT_MS,
+  REACHABILITY_TIMEOUT_MS,
   FIELD_PLACE,
   FIELD_PRICE,
   FIELD_RATING,
@@ -486,7 +489,7 @@ export class TMDBPlugin extends BasePlugin {
     const { rating, place, price } = changes
     let commentText = item.comment || ""
 
-    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+    if (isAppOnline()) {
       try {
         const mediaType = item.media_type || "movie"
         const commentKey = `${mediaType}:${item.id}`
@@ -515,15 +518,22 @@ export class TMDBPlugin extends BasePlugin {
 
     const mediaType = item.media_type || "movie"
     const url = `${this.apiBase}/4/list/${cleanId}/items`
-    const res = await fetchWithTimeout(url, {
-      method: "PUT",
-      headers: { "content-type": "application/json;charset=utf-8" },
-      body: JSON.stringify({
-        items: [
-          { media_type: mediaType, media_id: item.id, comment: commentText },
-        ],
-      }),
-    })
+    const timeoutMs = isAppOnline()
+      ? DEFAULT_FETCH_TIMEOUT_MS
+      : REACHABILITY_TIMEOUT_MS
+    const res = await fetchWithTimeout(
+      url,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json;charset=utf-8" },
+        body: JSON.stringify({
+          items: [
+            { media_type: mediaType, media_id: item.id, comment: commentText },
+          ],
+        }),
+      },
+      timeoutMs,
+    )
 
     if (!res.ok) {
       let statusCode = null

@@ -9,9 +9,12 @@ import {
   fetchWithTimeout,
   sleepWithSignal,
   isAbortError,
+  isAppOnline,
   isNetworkError,
   isNetworkOrAccessError,
   isServerAccessErrorStatus,
+  DEFAULT_FETCH_TIMEOUT_MS,
+  REACHABILITY_TIMEOUT_MS,
   FIELD_PLACE,
   FIELD_PRICE,
   FIELD_CATEGORIES,
@@ -245,7 +248,11 @@ export class InventairePlugin extends BasePlugin {
       credentials: "include",
     }
 
-    const response = await fetchWithTimeout(url, fetchOptions)
+    const timeoutMs =
+      options.method === "PUT" && !isAppOnline()
+        ? REACHABILITY_TIMEOUT_MS
+        : DEFAULT_FETCH_TIMEOUT_MS
+    const response = await fetchWithTimeout(url, fetchOptions, timeoutMs)
     if (!response.ok) {
       const errorText = await response.text().catch(() => "")
       const err = new Error(
@@ -1174,11 +1181,11 @@ export class InventairePlugin extends BasePlugin {
   }
 
   // Fetch book description from Open Library with pacing protection
-  async #fetchOpenLibrarySummary(item, signal = null) {
+  async #fetchOpenLibrarySummary(item, signal = null, skipLocalLookup = false) {
     let openLibraryId = item.openLibraryId
 
     // Fetch entity claims if openLibraryId is not yet cached on item
-    if (!openLibraryId && item.entityUri) {
+    if (!skipLocalLookup && !openLibraryId && item.entityUri) {
       try {
         const res = await this.#request(
           `api/entities/by-uris?uris=${encodeURIComponent(item.entityUri)}&relatives=wdt:P629`,
@@ -1309,7 +1316,7 @@ export class InventairePlugin extends BasePlugin {
 
   // Fetch book description and catalog URL from BnF SRU service
   async #fetchBnfSummary(item, signal = null) {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!isAppOnline()) {
       return null
     }
 
@@ -1579,7 +1586,11 @@ export class InventairePlugin extends BasePlugin {
       !detailed.openLibraryUrl
     ) {
       try {
-        const olInfo = await this.#fetchOpenLibrarySummary(detailed, signal)
+        const olInfo = await this.#fetchOpenLibrarySummary(
+          detailed,
+          signal,
+          Boolean(bnfNetworkError),
+        )
         if (olInfo) {
           if (olInfo.extract) {
             detailed.description = olInfo.extract
@@ -1694,7 +1705,7 @@ export class InventairePlugin extends BasePlugin {
 
     // Check or establish session before saving when online
     let skipRemotePrefetch = false
-    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+    if (isAppOnline()) {
       try {
         const loggedIn = await this.#login()
 
@@ -1722,10 +1733,7 @@ export class InventairePlugin extends BasePlugin {
     }
 
     let noteText = item.notes || ""
-    if (
-      !skipRemotePrefetch &&
-      (typeof navigator === "undefined" || navigator.onLine !== false)
-    ) {
+    if (!skipRemotePrefetch && isAppOnline()) {
       try {
         const res = await this.#request(
           `api/items/by-ids?ids=${encodeURIComponent(itemId)}`,

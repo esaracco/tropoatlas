@@ -3,12 +3,16 @@ import { describe, it, expect, afterEach, vi } from "vitest"
 import {
   fetchWithTimeout,
   checkServerAccess,
+  probeServerAccess,
+  getInFlightServerProbe,
+  isAppOnline,
   sleepWithSignal,
   isAbortError,
   isNetworkError,
   isNetworkOrAccessError,
   isServerAccessErrorStatus,
 } from "./network.js"
+import { useAppStore } from "./index.js"
 
 describe("network.js - fetchWithTimeout & sleepWithSignal", () => {
   afterEach(() => {
@@ -169,5 +173,40 @@ describe("network.js - checkServerAccess", () => {
 
     const result = await checkServerAccess({ signal: controller.signal })
     expect(result).toEqual({ reachable: false, reason: "cancelled" })
+  })
+})
+
+describe("network.js - probeServerAccess & isAppOnline", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    useAppStore.getState().setIsOnline(true)
+    Object.defineProperty(navigator, "onLine", {
+      value: true,
+      configurable: true,
+    })
+  })
+
+  it("should deduplicate concurrent probes and update store online state", async () => {
+    let resolveFetch
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve
+        }),
+    )
+
+    const p1 = probeServerAccess()
+    const p2 = probeServerAccess()
+    expect(getInFlightServerProbe()).toBe(p1)
+    expect(p2).toBe(p1)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    resolveFetch(new Response(null, { status: 503 }))
+    const result = await p1
+
+    expect(result).toEqual({ reachable: false, reason: "unreachable" })
+    expect(getInFlightServerProbe()).toBeNull()
+    expect(useAppStore.getState().isOnline).toBe(false)
+    expect(isAppOnline()).toBe(false)
   })
 })

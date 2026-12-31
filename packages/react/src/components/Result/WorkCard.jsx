@@ -4,7 +4,7 @@ import { toast } from "react-toastify"
 import { useTranslation } from "react-i18next"
 import { LazyLoadImage } from "react-lazy-load-image-component"
 
-import { buildCacheKey, setLargeItem } from "@tropo/core"
+import { buildCacheKey, setLargeItem, isAppOnline } from "@tropo/core"
 
 import "./styles/Work.css"
 
@@ -113,11 +113,7 @@ export const WorkCard = ({
   }
 
   const onError = () => {
-    if (
-      !img ||
-      (typeof navigator !== "undefined" && navigator.onLine === false)
-    )
-      return
+    if (!img || !isAppOnline()) return
     toast.error(
       <div>
         <b>{t("Image loading error")}</b>

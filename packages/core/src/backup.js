@@ -6,7 +6,7 @@ import {
   getItem,
   setItem,
 } from "./storage.js"
-import { useCollectionStore } from "./index.js"
+import { useAppStore, useCollectionStore } from "./index.js"
 import {
   checkServerAccess,
   fetchWithTimeout,
@@ -424,6 +424,7 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
         if (access.reason === "cancelled") {
           throw new Error("Export cancelled")
         }
+        useAppStore?.getState?.()?.setIsOnline?.(false)
         if (access.reason === "offline") {
           throw new Error(
             t(
@@ -610,6 +611,7 @@ export const exportCollectionBackupZIP = async (optionsOrProgress) => {
       } else if (itemNetworkError) {
         consecutiveNetworkErrors++
         if (consecutiveNetworkErrors >= MAX_CONSECUTIVE_NETWORK_ERRORS) {
+          useAppStore?.getState?.()?.setIsOnline?.(false)
           throw new Error(
             hasUpdatedItems
               ? t(

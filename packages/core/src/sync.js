@@ -34,6 +34,7 @@ export const syncCollection = async ({
 
   try {
     const access = await checkServerAccess()
+    useAppStore.getState().setIsOnline(access.reachable)
     if (!access.reachable) {
       if (access.reason !== "offline" && onError) {
         onError(_("Server is unreachable or access is restricted."))
@@ -135,6 +136,9 @@ export const syncCollection = async ({
     return true
   } catch (e) {
     console.error("Sync error:", e)
+    if (isNetworkError(e)) {
+      useAppStore.getState().setIsOnline(false)
+    }
     const isOnline =
       typeof navigator === "undefined" || navigator.onLine !== false
     if (isOnline && onError) {
